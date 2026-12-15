@@ -1,0 +1,167 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-ink-950: #07061a;
+  --color-ink-900: #0b0a1f;
+  --color-ink-850: #100e2b;
+  --color-ink-800: #16143a;
+  --color-ink-700: #211e4f;
+  --color-ink-600: #2e2a66;
+  --color-ink-500: #433e8a;
+  --color-muted: #a5a3d1;
+  --color-subtle: #7d7ab3;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink-950);
+  }
+  body {
+    @apply bg-ink-950 font-sans text-slate-100 antialiased;
+    min-width: 320px;
+  }
+  :focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+}
+
+/* Soft indigo glow behind the app */
+.app-bg {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgb(79 70 229 / 0.28), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgb(139 92 246 / 0.18), transparent 60%),
+    var(--color-ink-950);
+}
+
+/* ---------------------------------------------------------- card flip */
+.flip {
+  perspective: 1200px;
+}
+.flip-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Crossfade instead of rotating. */
+  .flip-inner,
+  .flip-inner.is-flipped {
+    transform: none;
+    transition: none;
+  }
+  .flip-face {
+    transition: opacity 0.2s linear;
+  }
+  .flip-back {
+    transform: none;
+    opacity: 0;
+  }
+  .is-flipped .flip-back {
+    opacity: 1;
+  }
+  .is-flipped .flip-front {
+    opacity: 0;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------- small motions */
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide-down {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@keyframes scan {
+  0%,
+  100% {
+    top: 8%;
+  }
+  50% {
+    top: 88%;
+  }
+}
+@keyframes pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 rgb(52 211 153 / 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(52 211 153 / 0);
+  }
+}
+@keyframes flash {
+  from {
+    background-color: rgb(99 102 241 / 0.28);
+  }
+}
+.anim-sheet {
+  animation: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-fade {
+  animation: fade-in 0.2s ease-out;
+}
+.anim-slide {
+  animation: slide-down 0.35s ease-out;
+}
+.anim-flash {
+  animation: flash 1.6s ease-out;
+}
+.scan-line {
+  animation: scan 2.2s ease-in-out infinite;
+}
+.live-dot {
+  animation: pulse-dot 1.6s ease-out infinite;
+}
+
+/* Hide scrollbars on horizontal chip rows but keep them scrollable. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-600) transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
