@@ -53,8 +53,8 @@ export default function PayMerchant() {
         {(stage === 'scan' || stage === 'scanning') && (
           <>
             <View style={styles.counter}>
-              <Text style={[T.small, { color: '#4b4880' }]}>Counter code</Text>
-              <Text style={{ color: '#100e2b', fontWeight: '700', fontSize: 16, marginBottom: S.md }}>{MERCHANT_NAME}</Text>
+              <Text style={[T.small, { color: '#4F5E57' }]}>Counter code</Text>
+              <Text style={{ color: '#0B1510', fontWeight: '700', fontSize: 16, marginBottom: S.md }}>{MERCHANT_NAME}</Text>
               <View style={{ opacity: stage === 'scanning' ? 0.5 : 1 }}>
                 <FakeQr seed={7} label={`${MERCHANT_NAME} counter code (demo, not scannable)`} size={170} />
               </View>

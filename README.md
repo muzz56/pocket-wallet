@@ -12,7 +12,7 @@ Pocket tracks the crypto you own with live market prices. Add your purchases and
 
 <img src="docs/tracker-mobile.png" alt="Pocket portfolio screen on a phone-sized screen" width="300" />
 
-New here? Press **Try with sample portfolio** on the first screen: real coins with made-up purchases, which you can delete in Settings.
+New here? Press **Load a sample portfolio** on the first screen: real coins with made-up purchases, which you can delete in Settings.
 
 ## What it does
 
@@ -21,6 +21,7 @@ New here? Press **Try with sample portfolio** on the first screen: real coins wi
 - **Performance over time** (1D / 1W / 1M / 1Y): the value of the lots you held at each point, priced from CoinGecko's history.
 - **Allocation** donut with colour-blind-checked colours that stay with each coin.
 - Holdings with a 7-day sparkline, value and return.
+- Every gain or loss is shown with an arrow and a +/− sign as well as colour, so it reads the same with colour-blindness or in greyscale.
 
 **Holdings**
 - Search any coin CoinGecko lists, then add the amount, buy price, date and an optional fee and note.
@@ -36,6 +37,7 @@ New here? Press **Try with sample portfolio** on the first screen: real coins wi
 - In-app toasts, plus **browser notifications** on the web or **local notifications** on a phone through `expo-notifications`.
 
 **Settings**
+- Appearance: **System / Light / Dark** on the web (the phone app is dark).
 - Display currency: **USD / CAD / EUR**.
 - **Privacy mode** hides balances and amounts (prices stay visible).
 - An optional free CoinGecko Demo API key for faster refreshes, stored only on the device.
@@ -53,6 +55,27 @@ Pocket calls CoinGecko's **free public API with no key**, straight from the brow
 With your own free [CoinGecko Demo key](https://www.coingecko.com/en/api/pricing) (Settings → CoinGecko API), the queue allows more calls. Pocket has no keys of its own and no backend.
 
 Market data is provided by CoinGecko and remains its property. Pocket isn't affiliated with or endorsed by CoinGecko. Prices can be delayed or wrong, and crypto is volatile.
+
+## Design
+
+Pocket has its own identity, separate from my portfolio site: money green on cool, green-tinted greys.
+
+- **Logo:** a pocket with a stitched hem and a rising line, drawn on a 32-unit grid so it holds up as a favicon. It's also used for the app icon, the favicon and the link preview image (`public/og.png`).
+- **Colour:** the tokens live in one file, `src/theme.ts`. Dark mode is a green-tinted near-black (`#0C1210`), light mode a cool off-white. On the web every colour is a CSS variable, so the theme switches with no re-render. Every text colour meets WCAG AA (4.5:1) on every surface in both themes. Gains and losses use a green and a red picked to stay apart for colour-blind readers, and always come with an arrow and a sign.
+- **Type:** Manrope for headings and big figures, IBM Plex Sans for everything else. Both are bundled with the app (no font CDN) and set with tabular figures, so columns of money line up.
+- **Charts:** hand-drawn SVG with round-number axes, a crosshair and tooltip that work with a mouse, touch or the arrow keys, and allocation colours checked for colour-blind separation.
+- **States:** a first-run screen with three steps and a preview, skeletons shaped like the content while prices load, offline and rate-limit banners, and empty states for the watchlist and alerts.
+- **Accessibility:** visible focus rings, 44px touch targets, screen-reader labels on charts and rows, and reduced motion respected.
+
+The demo section deliberately looks different (see below). Before and after screenshots are in [`docs/design/`](docs/design/):
+
+| Before | After |
+| --- | --- |
+| <img src="docs/design/before-empty-1440.png" alt="Old first screen: centred hero with an icon grid, cyan logo" width="420" /> | <img src="docs/design/after-empty-1440.png" alt="New first screen: headline, three numbered steps, and a preview card" width="420" /> |
+| <img src="docs/design/before-portfolio-1440.png" alt="Old portfolio screen" width="420" /> | <img src="docs/design/after-portfolio-1440.png" alt="New portfolio screen with arrows on every change" width="420" /> |
+| <img src="docs/design/before-demo-1440.png" alt="Old demo in indigo" width="420" /> | <img src="docs/design/after-demo-1440-unlocked.png" alt="New demo: striped simulation band and ochre accents" width="420" /> |
+
+<img src="docs/design/after-portfolio-1440-light.png" alt="Portfolio screen in the light theme" width="420" /> <img src="docs/design/after-portfolio-375-light.png" alt="Portfolio screen on a phone in the light theme" width="160" />
 
 ## Run it on your phone with Expo Go
 
@@ -72,12 +95,13 @@ Scan the QR code from the terminal with the **Expo Go** app (SDK 58) on iOS or A
   - **RTK Query** on a custom `baseQuery` over a small CoinGecko client (`src/tracker/cg.ts`): queue, token bucket, cache, backoff and stale fallback
   - Listener middleware checks price alerts whenever prices arrive and keeps coin names and logos current
 - **react-native-svg** for hand-rolled charts: an area chart with scrubbing and axes, sparklines and a donut
+- **Lucide** icons, and Manrope + IBM Plex Sans from `@expo-google-fonts`, bundled with the app
 - **Expo modules**: `expo-notifications`, `expo-document-picker` (CSV import), plus the demo's camera, biometrics, secure store and haptics
 - Static web export hosted on **GitHub Pages**
 
 ## Demo: wallet & merchant
 
-A separate section of the app (the amber **Demo** button) holds a **simulated** crypto wallet and the dashboard of the café it pays. It's a skills showcase, and **everything in it is fictional**: the coins (Nova, Lumen, Orbit, Ember and the pUSD stablecoin), prices, money, addresses, people and businesses. It has its own indigo look, an amber "DEMO" banner, and an Exit button, so its pretend balances can't be mistaken for your real portfolio. Nothing there touches your tracker data.
+A separate section of the app (the striped **Demo** card or tab) holds a **simulated** crypto wallet and the dashboard of the café it pays. It's a skills showcase, and **everything in it is fictional**: the coins (Nova, Lumen, Orbit, Ember and the pUSD stablecoin), prices, money, addresses, people and businesses. It always uses its own look, whatever the tracker's theme: dark, ochre instead of green, and a hazard-striped **SIMULATION** band across the top, plus an Exit button. Its pretend balances can't be mistaken for your real portfolio. Nothing there touches your tracker data.
 
 ![The demo on the web: the wallet in a phone frame next to the café dashboard](docs/demo-desktop.png)
 
@@ -93,7 +117,7 @@ Modelled on the crypto wallet I built at Fintelics. Coins, prices and data in th
 GitHub Pages serves the `gh-pages` branch, which holds only the built site. There is no CI workflow. `npm run deploy` (`scripts/deploy-gh-pages.sh`) does the whole job locally:
 
 1. Type-checks the project.
-2. Runs `npx expo export -p web`. `experiments.baseUrl` in `app.json` is `/pocket-wallet` to match the Pages URL.
+2. Runs `npx expo export -p web`. `experiments.baseUrl` in `app.json` is `/pocket-wallet` to match the Pages URL. `public/index.html` is the page template (title, link-preview tags, and a small script that applies a saved light or dark choice before the first paint). The other files in `public/` (`og.png`, `apple-touch-icon.png`) are copied to the site root.
 3. Copies `index.html` into a folder for each fixed route, and to `404.html` for the rest, so deep links and reloads load the app.
 4. Adds `.nojekyll`.
 5. Force-pushes `dist/` to `gh-pages`.
@@ -107,7 +131,9 @@ src/
     asset/[id]  coin detail · lot (add/edit) · alert (new) · csv (import/export)
     demo/       the simulated wallet & merchant: (tabs)/, coin/, trade, send, scan, receive, tx/, ...
   tracker/      CoinGecko client + RTK Query API, portfolio slice, P/L maths, CSV, notifications, UI
-  components/   shared UI kit, charts, icons; demo keypad, PIN pad, lock screen, desktop shell
+  theme.ts      design tokens: colours (both themes), spacing, radii, type scale
+  lib/webTheme  injects the theme's CSS variables and @font-face rules on the web
+  components/   shared UI kit, charts, icons, logo; demo keypad, PIN pad, lock screen, desktop shell
   features/     demo slices (market, security, activity, wallet, ui) and business dashboard
   services/     demo RTK Query API + mock baseQuery
   mock/         demo seeded data, price feed, in-app server

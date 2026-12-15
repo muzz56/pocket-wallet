@@ -1,9 +1,9 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { shallowEqual } from 'react-redux'
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native'
 import { Icon } from '@/components/Icon'
-import { Btn, Card, Divider, Segmented, Toggle } from '@/components/ui'
+import { Btn, Card, DemoEntry, Divider, Segmented, Toggle } from '@/components/ui'
 import { pushToast } from '@/features/ui/uiSlice'
 import { confirmAction } from '@/lib/confirm'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
@@ -12,10 +12,10 @@ import { cgApi } from '@/tracker/cgApi'
 import { Field } from '@/tracker/form'
 import { CURRENCY_LABEL } from '@/tracker/format'
 import { notificationsSupported, requestNotifications } from '@/tracker/notify'
-import { clearPortfolio, setApiKey, setCurrency, setNotifications, toggleHideBalances } from '@/tracker/portfolioSlice'
+import { clearPortfolio, setApiKey, setCurrency, setNotifications, setTheme, toggleHideBalances } from '@/tracker/portfolioSlice'
 import { CURRENCIES, type Currency } from '@/tracker/types'
 import { Attribution, Page, PageTitle } from '@/tracker/ui'
-import { C, R, S, T } from '@/theme'
+import { C, S, T } from '@/theme'
 
 const openUrl = (url: string) => (Platform.OS === 'web' ? window.open(url, '_blank', 'noopener,noreferrer') : Linking.openURL(url).catch(() => undefined))
 
@@ -56,8 +56,26 @@ export default function Settings() {
       <PageTitle title="Settings" />
 
       <Card style={{ gap: S.md }} title="Display">
+        {Platform.OS === 'web' ? (
+          <>
+            <View style={{ gap: S.sm }}>
+              <Text style={[T.label, { color: C.textDim }]}>Appearance</Text>
+              <Segmented
+                label="Appearance"
+                value={prefs.theme ?? 'system'}
+                onChange={(t) => dispatch(setTheme(t))}
+                options={[
+                  { value: 'system', label: 'System' },
+                  { value: 'light', label: 'Light' },
+                  { value: 'dark', label: 'Dark' },
+                ]}
+              />
+            </View>
+            <Divider />
+          </>
+        ) : null}
         <View style={{ gap: S.sm }}>
-          <Text style={T.label}>Currency</Text>
+          <Text style={[T.label, { color: C.textDim }]}>Currency</Text>
           <Segmented<Currency> label="Display currency" value={prefs.currency} onChange={(c) => dispatch(setCurrency(c))} options={CURRENCIES.map((c) => ({ value: c, label: CURRENCY_LABEL[c] }))} />
           <Text style={T.tiny}>Prices come from CoinGecko in USD and are converted with its daily exchange rates. Your buy prices stay in the currency you entered them in.</Text>
         </View>
@@ -81,7 +99,7 @@ export default function Settings() {
 
       <Card style={{ gap: S.md }} title="Your data">
         <View style={styles.shield}>
-          <Icon name="shield" size={18} color={C.accentHi} />
+          <Icon name="shieldCheck" size={18} color={C.accentHi} />
           <Text style={[T.small, { flex: 1, color: C.textDim }]}>Your data stays on this device. There's no account and no server: holdings, watchlist and alerts live in this browser's storage (or the app's storage on a phone).</Text>
         </View>
         <View style={styles.btnRow}>
@@ -121,13 +139,7 @@ export default function Settings() {
         <Attribution />
       </Card>
 
-      <Pressable onPress={() => router.push('/demo')} accessibilityRole="link" accessibilityLabel="Open Demo: wallet and merchant, a simulation with fictional coins and money" style={styles.demo}>
-        <View style={styles.demoBadge}>
-          <Text style={styles.demoBadgeText}>DEMO · SIMULATION</Text>
-        </View>
-        <Text style={[T.h2, { color: '#fde68a' }]}>Wallet & merchant demo</Text>
-        <Text style={[T.small, { color: '#fcd34d' }]}>A separate simulated crypto wallet and café dashboard with fictional coins and money. Nothing there is real or touches your portfolio.</Text>
-      </Pressable>
+      <DemoEntry onPress={() => router.push('/demo')} />
     </Page>
   )
 }
@@ -135,7 +147,4 @@ export default function Settings() {
 const styles = StyleSheet.create({
   shield: { flexDirection: 'row', gap: S.sm, alignItems: 'flex-start' },
   btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.sm },
-  demo: { borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(252,211,77,0.5)', backgroundColor: 'rgba(252,211,77,0.06)', borderRadius: R.lg, padding: S.lg, gap: 6 },
-  demoBadge: { alignSelf: 'flex-start', backgroundColor: '#fcd34d', borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 2 },
-  demoBadgeText: { color: '#1c1400', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
 })

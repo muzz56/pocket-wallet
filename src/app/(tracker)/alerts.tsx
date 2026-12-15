@@ -26,11 +26,11 @@ export default function Alerts() {
           </Banner>
         </Pressable>
       ) : null}
-      <Card title={`Active (${active.length})`}>
+      <Card title={`Active · ${active.length}`}>
         {active.length ? active.map((a) => <AlertRow key={a.id} alert={a} />) : <EmptyAlerts />}
       </Card>
       {fired.length ? (
-        <Card title={`Triggered (${fired.length})`}>
+        <Card title={`Triggered · ${fired.length}`}>
           <Text style={[T.small, { marginBottom: S.xs }]}>Each alert fires once. Re-arm it to watch again.</Text>
           {fired.map((a) => (
             <AlertRow key={a.id} alert={a} />
@@ -45,10 +45,15 @@ export default function Alerts() {
 
 function EmptyAlerts() {
   return (
-    <View style={{ alignItems: 'center', gap: S.sm, paddingVertical: S.lg }}>
-      <Icon name="bell" size={28} color={C.subtle} />
-      <Text style={[T.small, { textAlign: 'center' }]}>No alerts yet. Get told when a coin goes above or below a price.</Text>
-      <Btn small variant="secondary" icon="plus" label="Create an alert" onPress={() => router.push('/alert')} />
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: S.md, paddingVertical: S.sm }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface2, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="bell" size={20} color={C.muted} />
+      </View>
+      <View style={{ flex: 1, gap: S.sm, alignItems: 'flex-start' }}>
+        <Text style={T.h3}>No alerts set</Text>
+        <Text style={T.small}>Pick a coin and a price. Pocket tells you when it crosses, in the app and as a notification if you allow it.</Text>
+        <Btn small variant="secondary" icon="plus" label="Create an alert" onPress={() => router.push('/alert')} />
+      </View>
     </View>
   )
 }

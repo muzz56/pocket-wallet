@@ -73,5 +73,5 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.app },
   center: { flex: 1, justifyContent: 'center', padding: S.xl, gap: S.md },
   frame: { position: 'absolute', alignSelf: 'center', top: '22%', width: 240, height: 240, borderWidth: 3, borderColor: DEMO_ACCENT.accentHi, borderRadius: R.xl },
-  hint: { position: 'absolute', bottom: S.xxl, left: S.lg, right: S.lg, backgroundColor: 'rgba(7,6,26,0.8)', borderRadius: R.md, padding: S.md },
+  hint: { position: 'absolute', bottom: S.xxl, left: S.lg, right: S.lg, backgroundColor: 'rgba(9,14,12,0.85)', borderRadius: R.md, padding: S.md },
 })

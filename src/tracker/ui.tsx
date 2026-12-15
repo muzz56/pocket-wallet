@@ -1,13 +1,13 @@
 import { createSelector } from '@reduxjs/toolkit'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
-import { Icon, svgHidden } from '@/components/Icon'
+import { Icon } from '@/components/Icon'
+import { PocketMark } from '@/components/PocketMark'
 import { ScreenHeader } from '@/components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppSelector, useNow } from '@/store/hooks'
 import type { RootState } from '@/store'
-import { C, R, S, T } from '@/theme'
+import { C, font, R, S, T, tabular } from '@/theme'
 import { FALLBACK_FX } from './calc'
 import { cooldownLeft } from './cg'
 import { cgApi, useFxQuery, useMarketsQuery, useSearchQuery } from './cgApi'
@@ -99,20 +99,23 @@ export function PageTitle({ title, sub, right }: { title: string; sub?: string; 
   )
 }
 
-export function TrackerLogo({ size = 32 }: { size?: number }) {
+export { PocketMark }
+
+/** Mark plus wordmark. */
+export function Wordmark({ size = 28, fill, sub }: { size?: number; fill?: string; sub?: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" {...svgHidden}>
-      <Defs>
-        <LinearGradient id="tlogo" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#22d3ee" />
-          <Stop offset="1" stopColor="#0e7490" />
-        </LinearGradient>
-      </Defs>
-      <Rect width={64} height={64} rx={16} fill="url(#tlogo)" />
-      <Path d="M22 48V16h13a10 10 0 0 1 0 20H22" stroke="#fff" strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm }} accessible accessibilityLabel={sub ? `Pocket ${sub}` : 'Pocket'}>
+      <PocketMark size={size} fill={fill} />
+      <View>
+        <Text style={{ ...font('display', 800), color: C.text, fontSize: size * 0.68, letterSpacing: -0.5, lineHeight: size * 0.8 }}>Pocket</Text>
+        {sub ? <Text style={[T.tiny, { marginTop: 1 }]}>{sub}</Text> : null}
+      </View>
+    </View>
   )
 }
+
+/** @deprecated use PocketMark */
+export const TrackerLogo = PocketMark
 
 /** Coin logo from CoinGecko, with a lettered fallback while it loads or if it fails. */
 export function CoinLogo({ coin, size = 36 }: { coin: Pick<CoinRef, 'symbol' | 'image'>; size?: number }) {
@@ -133,14 +136,39 @@ export function CoinLogo({ coin, size = 36 }: { coin: Pick<CoinRef, 'symbol' | '
       importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.surface3, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text style={{ color: C.text, fontWeight: '700', fontSize: size * 0.34 }}>{coin.symbol.slice(0, 3).toUpperCase()}</Text>
+      <Text style={{ color: C.text, ...font('text', 700), fontSize: size * 0.32 }}>{coin.symbol.slice(0, 3).toUpperCase()}</Text>
     </View>
   )
 }
 
+const toneOf = (v: number | null | undefined) => (v === null || v === undefined || v === 0 || !Number.isFinite(v) ? 'flat' : v > 0 ? 'up' : 'down')
+
+/** Coloured, signed text. The sign (+/−) is part of the text, so colour is never the only cue. */
 export function Tone({ v, children, style }: { v: number | null | undefined; children: ReactNode; style?: StyleProp<TextStyle> }) {
-  const color = v === null || v === undefined || v === 0 ? C.muted : v > 0 ? C.up : C.down
-  return <Text style={[{ color, fontWeight: '600' }, style]}>{children}</Text>
+  const t = toneOf(v)
+  const color = t === 'flat' ? C.muted : t === 'up' ? C.up : C.down
+  return <Text style={[{ color, ...font('text', 600), ...tabular }, style]}>{children}</Text>
+}
+
+/**
+ * A gain or loss: arrow, signed figure and colour together, so it reads the same for
+ * colour-blind users and in greyscale. `pill` adds a soft tinted background.
+ */
+export function Delta({ v, children, size = 13, pill, style }: { v: number | null | undefined; children: ReactNode; size?: number; pill?: boolean; style?: StyleProp<ViewStyle> }) {
+  const t = toneOf(v)
+  const color = t === 'flat' ? C.muted : t === 'up' ? C.up : C.down
+  const bg = t === 'flat' ? C.surface2 : t === 'up' ? C.upSoft : C.downSoft
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 2 }, pill && { backgroundColor: bg, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 3 }, style]}>
+      {t !== 'flat' ? <Icon name={t === 'up' ? 'arrowUpRight' : 'arrowDownRight'} size={size + 2} color={color} strokeWidth={2.25} /> : null}
+      <Text style={{ color, ...font('text', 600), fontSize: size, lineHeight: size + 5, ...tabular }}>{children}</Text>
+    </View>
+  )
+}
+
+/** Loading placeholder shaped like the content it stands in for. */
+export function Skeleton({ w, h = 14, r = R.xs, style }: { w: number | `${number}%`; h?: number; r?: number; style?: StyleProp<ViewStyle> }) {
+  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ width: w, height: h, borderRadius: r, backgroundColor: C.surface3, opacity: 0.7 }, style]} />
 }
 
 /** Offline / rate-limited / last-updated line. */
@@ -173,11 +201,11 @@ export function NetBanner({ at, stale }: { at: number | null; stale?: boolean })
 }
 
 export function Banner({ tone, icon, children }: { tone: 'warn' | 'info'; icon: 'alert' | 'clock' | 'info' | 'shield'; children: ReactNode }) {
-  const c = tone === 'warn' ? { bg: C.warnSoft, border: 'rgba(252,211,77,0.3)', fg: '#fde68a' } : { bg: C.infoSoft, border: 'rgba(125,211,252,0.3)', fg: '#bae6fd' }
+  const c = tone === 'warn' ? { bg: C.warnSoft, border: C.warnLine, fg: C.warn } : { bg: C.infoSoft, border: C.infoLine, fg: C.info }
   return (
     <View style={[styles.banner, { backgroundColor: c.bg, borderColor: c.border }]} accessibilityRole="alert">
       <Icon name={icon} size={16} color={c.fg} />
-      <Text style={{ color: c.fg, fontSize: 13, flex: 1, lineHeight: 18 }}>{children}</Text>
+      <Text style={[T.small, { color: C.text, flex: 1 }]}>{children}</Text>
     </View>
   )
 }
@@ -203,7 +231,7 @@ export function Attribution({ style }: { style?: StyleProp<ViewStyle> }) {
       {...(Platform.OS === 'web' ? { href: 'https://www.coingecko.com/en/api', hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } : {})}
     >
       <Text style={styles.attr}>
-        Powered by <Text style={{ color: '#8dc63f', fontWeight: '700' }}>CoinGecko</Text>
+        Prices by <Text style={{ color: C.textDim, ...font('text', 600) }}>CoinGecko</Text>
       </Text>
     </Pressable>
   )
@@ -211,12 +239,12 @@ export function Attribution({ style }: { style?: StyleProp<ViewStyle> }) {
 
 export function Disclaimer() {
   return (
-    <View style={{ gap: 6, alignItems: 'center' }}>
+    <View style={{ gap: 6, paddingTop: S.md, borderTopWidth: 1, borderTopColor: C.line }}>
       <Row2>
-        <Icon name="shield" size={13} color={C.subtle} />
-        <Text style={T.tiny}>Your data stays on this device. No account.</Text>
+        <Icon name="shieldCheck" size={14} color={C.subtle} />
+        <Text style={T.tiny}>Stored on this device only. No account, no tracking.</Text>
       </Row2>
-      <Text style={[T.tiny, { textAlign: 'center' }]}>Not financial advice. Tracking only; no trading, wallets or funds.</Text>
+      <Text style={T.tiny}>Not financial advice. Pocket tracks prices; it can't trade or hold funds.</Text>
       <Attribution />
     </View>
   )
@@ -240,13 +268,16 @@ function useDebounced<T>(value: T, ms: number) {
 /** Search every coin CoinGecko lists. Debounced, cached for a day, so typing costs few requests. */
 export function CoinSearch({ onPick, autoFocus, placeholder = 'Search coins (e.g. bitcoin, SOL)' }: { onPick: (c: SearchCoin) => void; autoFocus?: boolean; placeholder?: string }) {
   const [q, setQ] = useState('')
+  const [focused, setFocused] = useState(false)
   const term = useDebounced(q.trim(), 600)
   const { data, isFetching, error } = useSearchQuery(term, { skip: term.length < 2 })
   return (
     <View style={{ gap: S.sm }}>
-      <View style={styles.searchBox}>
-        <Icon name="search" size={18} color={C.subtle} />
+      <View style={[styles.searchBox, focused && { borderColor: C.accentHi }]}>
+        <Icon name="search" size={18} color={focused ? C.accentText : C.subtle} />
         <TextInput
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           value={q}
           onChangeText={setQ}
           placeholder={placeholder}
@@ -258,7 +289,7 @@ export function CoinSearch({ onPick, autoFocus, placeholder = 'Search coins (e.g
           style={styles.searchInput}
         />
         {q ? (
-          <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
+          <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={12} style={{ padding: 4 }}>
             <Icon name="close" size={16} color={C.subtle} />
           </Pressable>
         ) : null}
@@ -274,7 +305,7 @@ export function CoinSearch({ onPick, autoFocus, placeholder = 'Search coins (e.g
               onPress={() => onPick(c)}
               accessibilityRole="button"
               accessibilityLabel={`${c.name} (${c.symbol})`}
-              style={({ pressed }) => [styles.result, pressed && { backgroundColor: C.surface2 }]}
+              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.result, (pressed || hovered) && { backgroundColor: C.surface2 }]}
             >
               <CoinLogo coin={{ symbol: c.symbol, image: c.thumb }} size={28} />
               <View style={{ flex: 1 }}>
@@ -308,9 +339,9 @@ export function currencyLabel(c: Currency) {
 
 const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: S.sm, borderWidth: 1, borderRadius: R.md, paddingVertical: 10, paddingHorizontal: S.md },
-  attr: { color: C.muted, fontSize: 12 },
+  attr: { ...T.tiny, color: C.subtle },
   searchBox: { flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: C.surface, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.md, paddingHorizontal: S.md },
-  searchInput: { flex: 1, color: C.text, fontSize: 15, paddingVertical: 12 },
+  searchInput: { ...T.body, flex: 1, paddingVertical: 12, minHeight: 46, outlineStyle: 'none' } as unknown as TextStyle,
   results: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, borderRadius: R.md, overflow: 'hidden' },
-  result: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, paddingHorizontal: S.md },
+  result: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, paddingHorizontal: S.md, minHeight: 52 },
 })

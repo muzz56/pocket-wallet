@@ -17,7 +17,12 @@ function ToastItem({ toast }: { toast: Toast }) {
     return () => clearTimeout(t)
   }, [anim, dispatch, reduced, toast.id, toast.tone])
 
-  const tone = toast.tone === 'error' ? { bg: '#4c0519', border: 'rgba(251,113,133,0.45)', icon: 'close' as const, fg: C.down } : toast.tone === 'success' ? { bg: C.surface2, border: 'rgba(52,211,153,0.35)', icon: 'check' as const, fg: C.up } : { bg: C.surface2, border: 'rgba(129,140,248,0.4)', icon: 'info' as const, fg: C.accentText }
+  const tone =
+    toast.tone === 'error'
+      ? { bg: C.tooltip, border: C.down, icon: 'alert' as const, fg: C.down }
+      : toast.tone === 'success'
+        ? { bg: C.tooltip, border: C.lineStrong, icon: 'circleCheck' as const, fg: C.up }
+        : { bg: C.tooltip, border: C.lineStrong, icon: 'info' as const, fg: C.info }
   return (
     <Animated.View
       style={[
@@ -48,6 +53,6 @@ export function Toasts() {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: S.sm, paddingHorizontal: S.md, zIndex: 100 },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: S.sm, maxWidth: 420, width: '100%', borderWidth: 1, borderRadius: R.lg, paddingVertical: 10, paddingHorizontal: S.md, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: S.sm, maxWidth: 420, width: '100%', borderWidth: 1, borderRadius: R.lg, paddingVertical: 10, paddingHorizontal: S.md, shadowColor: C.shadow, shadowOpacity: 1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   text: { flex: 1, color: C.text, fontSize: 14 },
 })

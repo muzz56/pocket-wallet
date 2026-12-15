@@ -20,7 +20,7 @@ export function LockScreen() {
   return (
     <View style={styles.cover} accessibilityViewIsModal>
       <View style={styles.logo}>
-        <Icon name="lock" size={26} color="#fff" />
+        <Icon name="lock" size={26} color={DEMO_ACCENT.onAccent} />
       </View>
       {status === 'setup' ? <Setup /> : <Unlock />}
     </View>

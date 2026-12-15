@@ -1,14 +1,28 @@
-import type { ReactNode } from 'react'
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
-import { C, R, S, T } from '@/theme'
+import { useState, type ReactNode } from 'react'
+import { StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native'
+import { C, R, S, T, tabular } from '@/theme'
 
 /** Labelled text input with an optional hint and error, linked for screen readers. */
 export function Field({ label, hint, error, right, ...input }: TextInputProps & { label: string; hint?: string; error?: string | null; right?: ReactNode }) {
+  const [focused, setFocused] = useState(false)
   return (
     <View style={{ gap: 6 }}>
-      <Text style={T.label}>{label}</Text>
-      <View style={[styles.box, error ? { borderColor: C.down } : null]}>
-        <TextInput placeholderTextColor={C.subtle} accessibilityLabel={label} {...input} style={[styles.input, input.style]} />
+      <Text style={[T.label, { color: C.textDim }]}>{label}</Text>
+      <View style={[styles.box, focused && { borderColor: C.accentHi }, error ? { borderColor: C.down } : null]}>
+        <TextInput
+          placeholderTextColor={C.subtle}
+          accessibilityLabel={label}
+          {...input}
+          onFocus={(e) => {
+            setFocused(true)
+            input.onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setFocused(false)
+            input.onBlur?.(e)
+          }}
+          style={[styles.input, input.style]}
+        />
         {right}
       </View>
       {error ? (
@@ -32,5 +46,5 @@ export function num(s: string): number | null {
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: C.surface, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.md, paddingHorizontal: S.md },
-  input: { flex: 1, color: C.text, fontSize: 15, paddingVertical: 12, minWidth: 0 },
+  input: { ...T.body, ...tabular, flex: 1, paddingVertical: 12, minHeight: 46, minWidth: 0, outlineStyle: 'none' } as unknown as TextStyle,
 })

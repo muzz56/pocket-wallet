@@ -8,7 +8,8 @@ import { makeSelectPortfolio } from '@/features/market/marketSlice'
 import { toggleHideBalance } from '@/features/ui/uiSlice'
 import { useGetHoldingsQuery, useGetWalletQuery } from '@/services/api'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { C, R, S, T, tabular } from '@/theme'
+import { Delta } from '@/tracker/ui'
+import { C, DEMO_ACCENT, font, R, S, T, tabular } from '@/theme'
 
 export default function Home() {
   const dispatch = useAppDispatch()
@@ -18,7 +19,6 @@ export default function Home() {
   const selectPortfolio = useMemo(makeSelectPortfolio, [])
   const p = useAppSelector((s) => selectPortfolio(s, h?.holdings))
   const history = useAppSelector((s) => s.market.history)
-  const up = p.change >= 0
   const mask = (s: string) => (hidden ? '••••••' : s)
 
   return (
@@ -36,15 +36,13 @@ export default function Home() {
 
       <View style={styles.hero}>
         <Text style={styles.heroLabel}>Crypto portfolio</Text>
-        <Text style={[T.hero, tabular, { color: '#fff' }]} accessibilityLabel={hidden ? 'Portfolio value hidden' : `Portfolio value ${formatUsd(p.total)}`}>
+        <Text style={[T.hero, { color: '#FFF6E6' }]} accessibilityLabel={hidden ? 'Portfolio value hidden' : `Portfolio value ${formatUsd(p.total)}`}>
           {mask(formatUsd(p.total))}
         </Text>
         <Row gap={6}>
-          <View style={[styles.changePill, { backgroundColor: up ? 'rgba(52,211,153,0.22)' : 'rgba(251,113,133,0.22)' }]}>
-            <Text style={[styles.changeText, tabular, { color: up ? '#a7f3d0' : '#fecdd3' }]}>
-              {mask(formatUsd(p.change, { sign: true }))} · {formatPct(p.changePct)}
-            </Text>
-          </View>
+          <Delta v={p.change} pill>
+            {mask(formatUsd(p.change, { sign: true }))} · {formatPct(p.changePct)}
+          </Delta>
           <Text style={styles.heroSub}>24h</Text>
         </Row>
         <Text style={[styles.heroSub, { marginTop: S.md }]}>Cash {mask(formatUsd((wallet?.balance ?? 0) / 100))} · prices are simulated</Text>
@@ -65,7 +63,7 @@ export default function Home() {
             onPress={() => router.push(`/demo/coin/${coin.symbol}`)}
             accessibilityRole="button"
             accessibilityLabel={`${coin.name}, price ${formatUsd(price)}, ${formatPct(change)} in 24 hours, you hold ${hidden ? 'hidden' : formatAsset(amount, coin.symbol)}`}
-            style={({ pressed }) => [styles.coinRow, pressed && { backgroundColor: C.surface2 }]}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.coinRow, (pressed || hovered) && { backgroundColor: C.surface2 }]}
           >
             <CoinIcon symbol={coin.symbol} size={38} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -79,7 +77,9 @@ export default function Home() {
             {history && <Sparkline values={history[coin.symbol]['1D'].values} color={change >= 0 ? C.up : C.down} width={60} height={26} />}
             <View style={{ alignItems: 'flex-end', minWidth: 88 }}>
               <Text style={[styles.coinValue, tabular]}>{mask(formatUsd(value))}</Text>
-              <Text style={[T.small, tabular, { color: change >= 0 ? C.up : C.down, fontWeight: '600' }]}>{formatPct(change)}</Text>
+              <Delta v={change} size={12}>
+                {formatPct(change)}
+              </Delta>
             </View>
           </Pressable>
         ))}
@@ -110,12 +110,10 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 26, padding: S.xl, backgroundColor: '#4f46e5', gap: 6, overflow: 'hidden' },
-  heroLabel: { color: 'rgba(224,231,255,0.85)', fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
-  heroSub: { color: 'rgba(224,231,255,0.8)', fontSize: 12 },
-  changePill: { borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 4 },
-  changeText: { fontSize: 13, fontWeight: '700' },
+  hero: { borderRadius: R.xl, padding: S.xl, backgroundColor: '#1E180D', borderWidth: 1, borderColor: 'rgba(224,164,58,0.35)', gap: 6, overflow: 'hidden' },
+  heroLabel: { ...font('text', 600), color: DEMO_ACCENT.accentText, fontSize: 12 },
+  heroSub: { ...font('text', 400), color: '#C9BDA6', fontSize: 12 },
   coinRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, paddingHorizontal: S.sm, borderRadius: R.md },
-  coinName: { color: C.text, fontSize: 15, fontWeight: '600' },
-  coinValue: { color: C.text, fontSize: 15, fontWeight: '600' },
+  coinName: { ...T.h3 },
+  coinValue: { ...T.bodyStrong },
 })

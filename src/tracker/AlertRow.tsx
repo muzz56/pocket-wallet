@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Icon } from '@/components/Icon'
 import { IconBtn, Pill } from '@/components/ui'
 import { useAppDispatch } from '@/store/hooks'
 import { C, R, S, T, tabular } from '@/theme'
@@ -20,12 +21,23 @@ export function AlertRow({ alert }: { alert: PriceAlert }) {
   const label = `${alert.coin.name} ${alert.direction} ${target}`
   return (
     <View style={styles.row}>
-      <Pressable onPress={() => router.push(`/asset/${alert.coin.id}`)} accessibilityRole="button" accessibilityLabel={`${label}. Open ${alert.coin.name}`} style={styles.main}>
+      <Pressable
+        onPress={() => router.push(`/asset/${alert.coin.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}. Open ${alert.coin.name}`}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.main, (pressed || hovered) && { backgroundColor: C.surface2 }]}
+      >
         <CoinLogo coin={alert.coin} size={32} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.title} numberOfLines={1}>
-            {alert.coin.symbol.toUpperCase()} {alert.direction === 'above' ? '≥' : '≤'} {target}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={styles.title} numberOfLines={1}>
+              {alert.coin.symbol.toUpperCase()}
+            </Text>
+            <Icon name={alert.direction === 'above' ? 'arrowUpRight' : 'arrowDownRight'} size={15} color={C.muted} strokeWidth={2.25} />
+            <Text style={styles.title} numberOfLines={1}>
+              {alert.direction === 'above' ? 'above' : 'below'} {target}
+            </Text>
+          </View>
           <Text style={T.tiny} numberOfLines={1}>
             {alert.triggeredAt
               ? `Triggered ${new Date(alert.triggeredAt).toLocaleString()}`
@@ -44,6 +56,6 @@ export function AlertRow({ alert }: { alert: PriceAlert }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: S.xs, borderRadius: R.md },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, minWidth: 0 },
-  title: { color: C.text, fontSize: 15, fontWeight: '600', ...tabular },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: 56, paddingVertical: 10, paddingHorizontal: S.xs, borderRadius: R.md, minWidth: 0 },
+  title: { ...T.h3, ...tabular },
 })

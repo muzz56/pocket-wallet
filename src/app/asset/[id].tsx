@@ -11,8 +11,8 @@ import { useChartQuery, useSearchQuery } from '@/tracker/cgApi'
 import { money, pct, qty } from '@/tracker/format'
 import { toggleWatch } from '@/tracker/portfolioSlice'
 import type { ChartDays, CoinRef, Lot } from '@/tracker/types'
-import { Attribution, CoinLogo, NetBanner, SubPage, Tone, toRef, UpdatedAt, useCoinMarket, useDisplay } from '@/tracker/ui'
-import { C, R, S, T, tabular } from '@/theme'
+import { Attribution, CoinLogo, Delta, NetBanner, Skeleton, SubPage, toRef, UpdatedAt, useCoinMarket, useDisplay } from '@/tracker/ui'
+import { C, font, R, S, T, tabular } from '@/theme'
 
 const RANGES: { value: string; label: string; days: ChartDays }[] = [
   { value: '1D', label: '1D', days: 1 },
@@ -72,34 +72,40 @@ export default function Asset() {
     >
       <NetBanner at={chart.data?.at ?? null} stale={chart.data?.stale} />
 
-      <Card style={{ gap: S.md }}>
-        <Row gap={S.md}>
+      <Card style={{ gap: S.lg }}>
+        <Row gap={S.md} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
           {coin ? <CoinLogo coin={coin} size={44} /> : null}
-          <View style={{ flex: 1 }}>
-            <Text style={T.small}>{shown ? label(shown.t) : market?.market_cap_rank ? `Rank #${market.market_cap_rank}` : 'Price'}</Text>
-            <Text style={[T.hero, tabular, { fontSize: 30 }]} accessibilityLiveRegion="polite">
-              {shown ? priceFmt(shown.v) : price !== null ? priceFmt(price) : '…'}
-            </Text>
-            <Row gap={S.sm}>
-              <Tone v={market?.price_change_percentage_24h} style={[T.small, tabular]}>
-                {pct(market?.price_change_percentage_24h)} 24h
-              </Tone>
+          <View style={{ flex: 1, gap: 4, minWidth: 200 }}>
+            <Text style={T.label}>{shown ? label(shown.t) : market?.market_cap_rank ? `Price · rank #${market.market_cap_rank}` : 'Price'}</Text>
+            {shown || price !== null ? (
+              <Text style={[T.hero, { fontSize: 34, lineHeight: 40 }]} accessibilityLiveRegion="polite">
+                {shown ? priceFmt(shown.v) : priceFmt(price as number)}
+              </Text>
+            ) : (
+              <Skeleton w={200} h={34} r={R.sm} />
+            )}
+            <Row gap={S.md} style={{ flexWrap: 'wrap' }}>
+              <Row gap={4}>
+                <Delta v={market?.price_change_percentage_24h}>{pct(market?.price_change_percentage_24h)}</Delta>
+                <Text style={T.tiny}>24h</Text>
+              </Row>
               {rangeChange !== null && range !== '1D' ? (
-                <Tone v={rangeChange} style={[T.small, tabular]}>
-                  {pct(rangeChange)} {range}
-                </Tone>
+                <Row gap={4}>
+                  <Delta v={rangeChange}>{pct(rangeChange)}</Delta>
+                  <Text style={T.tiny}>{range}</Text>
+                </Row>
               ) : null}
             </Row>
           </View>
+          <Segmented label="Chart range" value={range} onChange={setRange} options={RANGES} />
         </Row>
-        <Segmented label="Chart range" value={range} onChange={setRange} options={RANGES} />
         {points.length > 1 ? (
           <AreaChart
             values={points.map((p) => p.v)}
             height={220}
             axes
             zeroBase={false}
-            color={(rangeChange ?? 0) >= 0 ? C.up : C.down}
+            color={C.accentHi}
             format={priceFmt}
             axisFormat={(v) => d.fmt(v, { compact: true, price: true, always: true })}
             label={(i) => label(points[i].t)}
@@ -108,8 +114,9 @@ export default function Asset() {
             accessibilityLabel={`${coin?.name ?? id} price over ${range}: from ${priceFmt(first ?? 0)} to ${priceFmt(last ?? 0)}.`}
           />
         ) : (
-          <View style={styles.chartEmpty}>
-            <Text style={T.small}>{chart.isFetching ? 'Loading chart…' : chart.error ? ((chart.error as { message?: string }).message ?? 'Chart unavailable') : 'No chart data'}</Text>
+          <View style={styles.chartEmpty} aria-busy={chart.isFetching}>
+            {chart.isFetching ? <Skeleton w="100%" h={180} r={R.md} style={{ opacity: 0.35 }} /> : null}
+            <Text style={[T.small, { position: 'absolute' }]}>{chart.isFetching ? 'Loading chart' : chart.error ? ((chart.error as { message?: string }).message ?? 'Chart unavailable') : 'No chart data for this range'}</Text>
           </View>
         )}
         <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -130,7 +137,7 @@ export default function Asset() {
                 <Stat label="Profit / loss" value={d.fmt(holding.pnl, { sign: true })} tone={holding.pnl} />
                 <Stat label="Return" value={pct(holding.pnlPct)} tone={holding.pnl} />
               </View>
-              <Text style={[T.label, { marginTop: S.sm }]}>Lots</Text>
+              <Text style={[T.label, { marginTop: S.sm, color: C.textDim }]}>Lots</Text>
               {myLots.map((l) => (
                 <LotRow key={l.id} lot={l} />
               ))}
@@ -174,8 +181,7 @@ function IconBtnStar({ watched, name, onPress }: { watched: boolean; name: strin
       accessibilityRole="button"
       accessibilityState={{ selected: watched }}
       accessibilityLabel={watched ? `Remove ${name} from watchlist` : `Add ${name} to watchlist`}
-      style={styles.star}
-      hitSlop={6}
+      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.star, hovered && { backgroundColor: C.surface2 }]}
     >
       <Icon name="star" size={20} color={watched ? C.warn : C.muted} fill={watched ? C.warn : 'none'} />
     </Pressable>
@@ -187,9 +193,9 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: num
     <View style={styles.stat}>
       <Text style={T.tiny}>{label}</Text>
       {tone !== undefined ? (
-        <Tone v={tone} style={[styles.statValue, tabular]}>
+        <Delta v={tone} size={15}>
           {value}
-        </Tone>
+        </Delta>
       ) : (
         <Text style={[styles.statValue, tabular]}>{value}</Text>
       )}
@@ -205,7 +211,7 @@ function LotRow({ lot }: { lot: Lot }) {
       onPress={() => router.push(`/lot?id=${lot.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`Lot bought ${lot.date}: ${d.hide ? 'amount hidden' : qty(lot.amount, lot.coin.symbol)} at ${money(lot.price, lot.currency, { price: true })}. Edit`}
-      style={({ pressed }) => [styles.lot, pressed && { backgroundColor: C.surface2 }]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.lot, (pressed || hovered) && { backgroundColor: C.surface2 }]}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[T.body, tabular]} numberOfLines={1}>
@@ -229,7 +235,7 @@ const styles = StyleSheet.create({
   col: { flexGrow: 1, flexBasis: 320, minWidth: 0, gap: S.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: S.md },
   stat: { width: '50%', gap: 2, paddingRight: S.sm },
-  statValue: { color: C.text, fontSize: 15, fontWeight: '600' },
-  lot: { flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingVertical: 8, paddingHorizontal: S.xs, borderRadius: R.md },
-  star: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  statValue: { ...font('text', 600), color: C.text, fontSize: 15, lineHeight: 20, ...tabular },
+  lot: { flexDirection: 'row', alignItems: 'center', gap: S.sm, minHeight: 52, paddingVertical: 8, paddingHorizontal: S.sm, borderRadius: R.md },
+  star: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 })

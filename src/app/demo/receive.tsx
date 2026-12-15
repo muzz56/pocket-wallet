@@ -47,12 +47,12 @@ export default function Receive() {
         <View style={styles.qrCard}>
           {address ? (
             <View accessibilityRole="image" accessibilityLabel={`QR code for your address ${address}`}>
-              <QRCode value={`pocket:${address}`} size={196} color="#100e2b" backgroundColor="#ffffff" />
+              <QRCode value={`pocket:${address}`} size={196} color="#0B1510" backgroundColor="#ffffff" />
             </View>
           ) : (
             <View style={{ width: 196, height: 196 }} />
           )}
-          <Text style={[T.small, { color: '#4b4880', marginTop: S.md }]}>Your {COIN[asset].name} address</Text>
+          <Text style={[T.small, { color: '#4F5E57', marginTop: S.md }]}>Your {COIN[asset].name} address</Text>
           <Text style={styles.address} selectable>
             {groupedAddress(address)}
           </Text>
@@ -70,5 +70,5 @@ export default function Receive() {
 
 const styles = StyleSheet.create({
   qrCard: { backgroundColor: '#fff', borderRadius: R.xl, padding: S.xl, alignItems: 'center' },
-  address: { color: '#100e2b', fontFamily: mono, fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 4, maxWidth: 260 },
+  address: { color: '#0B1510', fontFamily: mono, fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 4, maxWidth: 260 },
 })

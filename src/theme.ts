@@ -1,48 +1,160 @@
 import { Platform, type TextStyle } from 'react-native'
 
-/** Dark slate palette. The tracker uses the cyan accent; the demo swaps in indigo through AccentProvider. */
-export const C = {
-  bg: '#0a0e17',
-  app: '#0e1420',
-  surface: '#141c2b',
-  surface2: '#1c2638',
-  surface3: '#2a3650',
-  line: 'rgba(255,255,255,0.08)',
-  lineStrong: 'rgba(255,255,255,0.14)',
-  text: '#f1f5f9',
-  textDim: '#cbd5e1',
-  muted: '#9fb0c8',
-  subtle: '#8394ad',
-  accent: '#0e7490',
-  accentHi: '#22d3ee',
-  accentSoft: 'rgba(34,211,238,0.14)',
-  accentText: '#a5f3fc',
-  up: '#34d399',
-  upSoft: 'rgba(52,211,153,0.14)',
-  down: '#fb7185',
-  downSoft: 'rgba(251,113,133,0.14)',
-  warn: '#fcd34d',
-  warnSoft: 'rgba(252,211,77,0.12)',
-  info: '#7dd3fc',
-  infoSoft: 'rgba(125,211,252,0.14)',
-} as const
+/**
+ * Pocket's design tokens, in one place.
+ *
+ * Identity: money green on cool, green-tinted neutrals. Dark is a near-black with a
+ * hint of green; light is a cool off-white. Both were checked for WCAG AA (every
+ * text role ≥ 4.5:1 on app, surface and surface2; accentHi is for strokes and icons
+ * only, ≥ 3:1).
+ *
+ * On the web every colour is a CSS variable, so light and dark switch without a
+ * re-render and a subtree can pin its own theme (the simulated demo is always dark).
+ * On iOS and Android the app ships dark.
+ */
+const dark = {
+  bg: '#090E0C',
+  app: '#0C1210',
+  surface: '#111916',
+  surface2: '#18221E',
+  surface3: '#24302B',
+  line: 'rgba(220,255,238,0.08)',
+  lineStrong: 'rgba(220,255,238,0.15)',
+  text: '#EDF3F0',
+  textDim: '#C3CFC9',
+  muted: '#97A59E',
+  subtle: '#808E87',
+  /** Brand fill for primary actions; onAccent is the ink drawn on it. */
+  accent: '#10B981',
+  onAccent: '#04170F',
+  /** Brand stroke: chart lines, icons, focus rings. */
+  accentHi: '#34D399',
+  accentSoft: 'rgba(52,211,153,0.13)',
+  accentText: '#6EE7B7',
+  up: '#3DDC97',
+  upSoft: 'rgba(61,220,151,0.13)',
+  down: '#FF7B72',
+  downSoft: 'rgba(255,123,114,0.13)',
+  warn: '#F5C35B',
+  warnSoft: 'rgba(245,195,91,0.12)',
+  warnLine: 'rgba(245,195,91,0.32)',
+  info: '#7CC4FA',
+  infoSoft: 'rgba(124,196,250,0.12)',
+  infoLine: 'rgba(124,196,250,0.3)',
+  danger: '#E5484D',
+  onDanger: '#FFFFFF',
+  tooltip: '#1D2924',
+  shadow: 'rgba(0,0,0,0.45)',
+  grid: 'rgba(220,255,238,0.07)',
+  focus: '#6EE7B7',
+}
 
-export const R = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const
-export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const
+export type Tokens = Record<keyof typeof dark, string>
 
-export const mono = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, SFMono-Regular, Menlo, monospace' })
+const light: Tokens = {
+  bg: '#E9EFEC',
+  app: '#F3F6F4',
+  surface: '#FFFFFF',
+  surface2: '#EEF3F0',
+  surface3: '#DDE6E1',
+  line: 'rgba(12,40,28,0.09)',
+  lineStrong: 'rgba(12,40,28,0.17)',
+  text: '#0B1510',
+  textDim: '#26352E',
+  muted: '#4F5E57',
+  subtle: '#5E6C65',
+  accent: '#0A8560',
+  onAccent: '#FFFFFF',
+  accentHi: '#0E9F6E',
+  accentSoft: 'rgba(14,159,110,0.1)',
+  accentText: '#06704E',
+  up: '#08774A',
+  upSoft: 'rgba(8,119,74,0.09)',
+  down: '#C8372F',
+  downSoft: 'rgba(200,55,47,0.08)',
+  warn: '#8F5B00',
+  warnSoft: 'rgba(214,150,20,0.12)',
+  warnLine: 'rgba(143,91,0,0.28)',
+  info: '#1D68AD',
+  infoSoft: 'rgba(29,104,173,0.08)',
+  infoLine: 'rgba(29,104,173,0.25)',
+  danger: '#C8372F',
+  onDanger: '#FFFFFF',
+  tooltip: '#FFFFFF',
+  shadow: 'rgba(12,40,28,0.14)',
+  grid: 'rgba(12,40,28,0.08)',
+  focus: '#0A8560',
+}
 
-export const T = {
-  hero: { fontSize: 34, fontWeight: '700', letterSpacing: -0.5, color: C.text },
-  h1: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3, color: C.text },
-  h2: { fontSize: 16, fontWeight: '600', color: C.text },
-  body: { fontSize: 15, color: C.text },
-  small: { fontSize: 13, color: C.muted },
-  tiny: { fontSize: 11, color: C.subtle },
-  label: { fontSize: 11, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase', color: C.subtle },
-} satisfies Record<string, TextStyle>
+export const PALETTES = { dark: dark as Tokens, light }
+const isWeb = Platform.OS === 'web'
+const keys = Object.keys(dark) as (keyof Tokens)[]
+
+/** Colour tokens. CSS variables on the web, the dark palette on device. */
+export const C: Tokens = isWeb ? (Object.fromEntries(keys.map((k) => [k, `var(--c-${k})`])) as Tokens) : PALETTES.dark
+
+/** CSS for the token variables: dark by default, light by system preference or `data-theme`. */
+export function themeCss() {
+  const vars = (p: Tokens) => keys.map((k) => `--c-${k}:${p[k]};`).join('')
+  return [
+    `:root{${vars(dark)}color-scheme:dark}`,
+    `@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){${vars(light)}color-scheme:light}}`,
+    `[data-theme="light"]{${vars(light)}color-scheme:light}`,
+    `[data-theme="dark"]{${vars(dark)}color-scheme:dark}`,
+  ].join('\n')
+}
+
+/* ---------------------------------------------------------------- spacing */
+
+/** 4/8 spacing scale. */
+export const S = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const
+export const R = { xs: 6, sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const
+/** Motion: short and ease-out, for state changes only. */
+export const MOTION = { fast: 140, base: 200, slow: 260 } as const
+
+/* -------------------------------------------------------------- typography */
+
+type Weight = 400 | 500 | 600 | 700 | 800
+const NATIVE_FAMILY: Record<'display' | 'text', Partial<Record<Weight, string>>> = {
+  display: { 500: 'Manrope_500Medium', 600: 'Manrope_600SemiBold', 700: 'Manrope_700Bold', 800: 'Manrope_800ExtraBold' },
+  text: { 400: 'IBMPlexSans_400Regular', 500: 'IBMPlexSans_500Medium', 600: 'IBMPlexSans_600SemiBold', 700: 'IBMPlexSans_700Bold' },
+}
+const WEB_FAMILY = {
+  display: 'Manrope, "IBM Plex Sans", system-ui, sans-serif',
+  text: '"IBM Plex Sans", system-ui, sans-serif',
+}
+
+/**
+ * A face from the pairing: Manrope for display and big figures, IBM Plex Sans for text.
+ * Both have tabular figures. On the web one family carries every weight; on device each
+ * weight is its own family name.
+ */
+export function font(face: 'display' | 'text', weight: Weight): TextStyle {
+  if (isWeb) return { fontFamily: WEB_FAMILY[face], fontWeight: String(weight) as TextStyle['fontWeight'] }
+  const fam = NATIVE_FAMILY[face]
+  return { fontFamily: fam[weight] ?? fam[face === 'display' ? 700 : 400] }
+}
+
+export const mono = Platform.select({ ios: 'Menlo', android: 'monospace', default: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace' })
 
 export const tabular: TextStyle = { fontVariant: ['tabular-nums'] }
+
+/** Type scale. Display sizes are tight-tracked; money always uses tabular figures. */
+export const T = {
+  display: { ...font('display', 700), fontSize: 44, lineHeight: 50, letterSpacing: -1.4, color: C.text, ...tabular },
+  hero: { ...font('display', 700), fontSize: 32, lineHeight: 38, letterSpacing: -0.9, color: C.text, ...tabular },
+  h1: { ...font('display', 700), fontSize: 26, lineHeight: 32, letterSpacing: -0.6, color: C.text },
+  h2: { ...font('display', 700), fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: C.text },
+  h3: { ...font('text', 600), fontSize: 15, lineHeight: 22, color: C.text },
+  body: { ...font('text', 400), fontSize: 15, lineHeight: 22, color: C.text },
+  bodyStrong: { ...font('text', 600), fontSize: 15, lineHeight: 22, color: C.text, ...tabular },
+  small: { ...font('text', 400), fontSize: 13, lineHeight: 19, color: C.muted },
+  smallStrong: { ...font('text', 600), fontSize: 13, lineHeight: 19, color: C.textDim, ...tabular },
+  tiny: { ...font('text', 400), fontSize: 12, lineHeight: 16, color: C.subtle },
+  label: { ...font('text', 500), fontSize: 12, lineHeight: 16, letterSpacing: 0.1, color: C.muted },
+  /** Small caps-style eyebrow, used sparingly (section kickers). */
+  eyebrow: { ...font('text', 600), fontSize: 11, lineHeight: 14, letterSpacing: 0.9, textTransform: 'uppercase', color: C.subtle },
+} satisfies Record<string, TextStyle>
 
 /** The web has no native animation driver; asking for it only logs a warning. */
 export const NATIVE_DRIVER = Platform.OS !== 'web'
@@ -52,8 +164,12 @@ export interface Accent {
   accentHi: string
   accentSoft: string
   accentText: string
+  onAccent: string
 }
 
-export const TRACKER_ACCENT: Accent = { accent: C.accent, accentHi: C.accentHi, accentSoft: C.accentSoft, accentText: C.accentText }
-/** The demo keeps its own indigo identity so it never looks like the real tracker. */
-export const DEMO_ACCENT: Accent = { accent: '#6366f1', accentHi: '#818cf8', accentSoft: 'rgba(99,102,241,0.18)', accentText: '#c7d2fe' }
+export const TRACKER_ACCENT: Accent = { accent: C.accent, accentHi: C.accentHi, accentSoft: C.accentSoft, accentText: C.accentText, onAccent: C.onAccent }
+/**
+ * The simulated demo is ochre on the same dark neutrals, under a hazard-striped band,
+ * so its pretend money can never be mistaken for the real tracker. Always dark.
+ */
+export const DEMO_ACCENT: Accent = { accent: '#E0A43A', accentHi: '#F0BC5E', accentSoft: 'rgba(240,188,94,0.15)', accentText: '#F5CD82', onAccent: '#1E1503' }

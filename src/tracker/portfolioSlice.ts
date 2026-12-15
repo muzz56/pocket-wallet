@@ -11,7 +11,7 @@ export interface PortfolioState {
   loaded: boolean
 }
 
-export const defaultPrefs: TrackerPrefs = { currency: 'usd', hideBalances: false, notifications: false, apiKey: '' }
+export const defaultPrefs: TrackerPrefs = { currency: 'usd', hideBalances: false, notifications: false, theme: 'system', apiKey: '' }
 const initialState: PortfolioState = { lots: [], watchlist: [], alerts: [], prefs: defaultPrefs, loaded: false }
 
 /** Keep a coin's name and logo current wherever it appears. */
@@ -91,6 +91,9 @@ const portfolioSlice = createSlice({
     setNotifications(state, action: PayloadAction<boolean>) {
       state.prefs.notifications = action.payload
     },
+    setTheme(state, action: PayloadAction<TrackerPrefs['theme']>) {
+      state.prefs.theme = action.payload
+    },
     setApiKey(state, action: PayloadAction<string>) {
       state.prefs.apiKey = action.payload.trim()
     },
@@ -123,6 +126,7 @@ export const {
   toggleHideBalances,
   setNotifications,
   setApiKey,
+  setTheme,
   loadSample,
   clearPortfolio,
 } = portfolioSlice.actions

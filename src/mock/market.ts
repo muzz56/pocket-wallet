@@ -25,7 +25,7 @@ export const COINS: CoinMeta[] = [
   { symbol: 'LMN', name: 'Lumen', ticker: 'LMN', basePrice: 3.27, tickVol: 0.003, color: '#e76624', blurb: 'A made-up payments token.' },
   { symbol: 'ORB', name: 'Orbit', ticker: 'ORB', basePrice: 0.8412, tickVol: 0.004, color: '#00a888', blurb: 'An invented, very volatile coin.' },
   { symbol: 'EMB', name: 'Ember', ticker: 'EMB', basePrice: 118.6, tickVol: 0.0026, color: '#d28e05', blurb: 'A pretend governance token.' },
-  { symbol: 'PUSD', name: 'Pocket Dollar', ticker: 'pUSD', basePrice: 1, tickVol: 0.0002, color: '#9887ef', blurb: 'A fictional stablecoin pegged to $1.' },
+  { symbol: 'PUSD', name: 'Pocket Dollar', ticker: 'pUSD', basePrice: 1, tickVol: 0.0002, color: '#b0607a', blurb: 'A fictional stablecoin pegged to $1.' },
 ]
 
 export const COIN: Record<AssetSymbol, CoinMeta> = Object.fromEntries(COINS.map((c) => [c.symbol, c])) as Record<AssetSymbol, CoinMeta>

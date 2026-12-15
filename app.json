@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "pocketwallet",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0a0e17",
+    "backgroundColor": "#090E0C",
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -16,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0e7490",
+        "backgroundColor": "#0C1210",
         "foregroundImage": "./assets/images/adaptive-icon.png"
       }
     },
@@ -25,8 +25,8 @@
       "favicon": "./assets/images/favicon.png",
       "name": "Pocket · Private crypto portfolio tracker",
       "shortName": "Pocket",
-      "themeColor": "#0e1420",
-      "backgroundColor": "#0a0e17",
+      "themeColor": "#0C1210",
+      "backgroundColor": "#090E0C",
       "description": "Pocket: a private crypto portfolio tracker with live CoinGecko prices. Data stays on your device. Plus a separate simulated wallet & merchant demo."
     },
     "plugins": [
@@ -34,7 +34,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0a0e17",
+          "backgroundColor": "#090E0C",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96
         }
@@ -56,7 +56,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0e7490"
+          "color": "#10B981"
         }
       ]
     ],

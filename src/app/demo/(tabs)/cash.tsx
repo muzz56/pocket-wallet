@@ -7,7 +7,7 @@ import { formatMoney, formatSigned } from '@/lib/money'
 import type { Txn } from '@/mock/types'
 import { useGetTransactionsQuery, useGetWalletQuery, useTopUpMutation } from '@/services/api'
 import { useAppSelector, useReducedMotion } from '@/store/hooks'
-import { C, mono, NATIVE_DRIVER, R, S, T, tabular } from '@/theme'
+import { C, NATIVE_DRIVER, R, S, T, font, mono, tabular } from '@/theme'
 
 export default function Cash() {
   const { data: wallet } = useGetWalletQuery()
@@ -93,7 +93,7 @@ function FlipCard({ balance, card }: { balance: string; card?: { last4: string; 
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={styles.cardSub}>Spends and receives US dollars</Text>
               <Row gap={4}>
-                <Icon name="flip" size={14} color="#e0e7ff" />
+                <Icon name="flip" size={14} color="#E8D3A8" />
                 <Text style={styles.cardSub}>Card</Text>
               </Row>
             </Row>
@@ -102,7 +102,7 @@ function FlipCard({ balance, card }: { balance: string; card?: { last4: string; 
           <>
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={styles.cardLabel}>Pocket virtual card</Text>
-              <Icon name="card" size={22} color="#e0e7ff" />
+              <Icon name="card" size={22} color="#E8D3A8" />
             </Row>
             <Text style={[styles.number, { fontFamily: mono }]}>{card?.number ?? '•••• •••• •••• ••••'}</Text>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -117,11 +117,11 @@ function FlipCard({ balance, card }: { balance: string; card?: { last4: string; 
 }
 
 const styles = StyleSheet.create({
-  card: { height: 176, borderRadius: R.xl, padding: S.xl, backgroundColor: '#4f46e5', justifyContent: 'space-between', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  cardLabel: { color: '#e0e7ff', fontSize: 13, fontWeight: '600' },
-  balance: { color: '#fff', fontSize: 36, fontWeight: '700', letterSpacing: -0.5 },
-  number: { color: '#fff', fontSize: 19, letterSpacing: 1 },
-  cardSub: { color: '#e0e7ff', fontSize: 12 },
+  card: { height: 176, borderRadius: R.xl, padding: S.xl, backgroundColor: '#2A2010', justifyContent: 'space-between', borderWidth: 1, borderColor: 'rgba(240,188,94,0.45)' },
+  cardLabel: { ...font('text', 600), color: '#F5CD82', fontSize: 13 },
+  balance: { ...font('display', 700), color: '#FFF6E6', fontSize: 36, letterSpacing: -1, ...tabular },
+  number: { color: '#FFF6E6', fontSize: 19, letterSpacing: 1 },
+  cardSub: { ...font('text', 400), color: '#E8D3A8', fontSize: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 9 },
   name: { color: C.text, fontSize: 15, fontWeight: '600' },
   amt: { color: C.text, fontSize: 14, fontWeight: '600' },

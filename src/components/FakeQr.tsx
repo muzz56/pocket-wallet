@@ -37,7 +37,7 @@ export function FakeQr({ seed, label, size = 150 }: { seed: number; label: strin
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ backgroundColor: '#fff', borderRadius: 12, padding: 8 }}>
       <Svg width={size} height={size} viewBox="0 0 25 25">
-        <Path d={d} fill="#0b0a1f" />
+        <Path d={d} fill="#0B1510" />
       </Svg>
     </View>
   )

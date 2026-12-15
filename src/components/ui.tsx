@@ -1,7 +1,8 @@
 import { router, usePathname } from 'expo-router'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,11 +14,15 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg'
 import { COIN } from '@/mock/market'
 import type { AssetSymbol } from '@/mock/types'
-import { C, R, S, T } from '@/theme'
+import { C, font, R, S, T, tabular } from '@/theme'
 import { useAccent } from './accent'
-import { Icon, type IconName } from './Icon'
+import { Icon, svgHidden, type IconName } from './Icon'
+import { PocketMark } from './PocketMark'
+
+type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean }
 
 /* ------------------------------------------------------------------ text */
 
@@ -51,12 +56,12 @@ export function Btn({
   accessibilityLabel?: string
 }) {
   const a = useAccent()
-  const palette: Record<BtnVariant, { bg: string; fg: string; border?: string }> = {
-    primary: { bg: a.accent, fg: '#fff' },
-    secondary: { bg: C.surface2, fg: C.text, border: C.lineStrong },
-    ghost: { bg: 'transparent', fg: a.accentText },
-    danger: { bg: '#e11d48', fg: '#fff' },
-    success: { bg: '#10b981', fg: '#052e1e' },
+  const palette: Record<BtnVariant, { bg: string; fg: string; border?: string; hover: string }> = {
+    primary: { bg: a.accent, fg: a.onAccent, hover: a.accentHi },
+    success: { bg: a.accent, fg: a.onAccent, hover: a.accentHi },
+    secondary: { bg: C.surface2, fg: C.text, border: C.lineStrong, hover: C.surface3 },
+    ghost: { bg: 'transparent', fg: a.accentText, hover: a.accentSoft },
+    danger: { bg: C.danger, fg: C.onDanger, hover: C.down },
   }
   const p = palette[variant]
   const off = disabled || busy
@@ -67,15 +72,20 @@ export function Btn({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!off, busy: !!busy }}
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+      hitSlop={small ? 4 : 0}
+      style={({ pressed, hovered }: PressState) => [
         styles.btn,
         small && styles.btnSmall,
-        { backgroundColor: off ? C.surface3 : p.bg, borderColor: p.border ?? 'transparent', opacity: pressed ? 0.85 : hovered && !off ? 0.93 : 1 },
+        {
+          backgroundColor: off ? C.surface2 : hovered || pressed ? p.hover : p.bg,
+          borderColor: off ? C.line : (p.border ?? 'transparent'),
+          transform: [{ scale: pressed && !off ? 0.98 : 1 }],
+        },
         style,
       ]}
     >
-      {busy ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} size={small ? 15 : 18} color={off ? C.subtle : p.fg} /> : null}
-      <Text style={[styles.btnText, small && { fontSize: 13 }, { color: off ? C.subtle : p.fg }]}>{label}</Text>
+      {busy ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} size={small ? 16 : 18} color={off ? C.subtle : p.fg} strokeWidth={2} /> : null}
+      <Text style={[styles.btnText, small && styles.btnTextSmall, { color: off ? C.subtle : p.fg }]}>{label}</Text>
     </Pressable>
   )
 }
@@ -86,8 +96,7 @@ export function IconBtn({ icon, label, onPress, color = C.text, size = 20, style
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
-      style={({ pressed }) => [styles.iconBtn, pressed && { backgroundColor: C.surface2 }, style]}
+      style={({ pressed, hovered }: PressState) => [styles.iconBtn, (hovered || pressed) && { backgroundColor: C.surface2 }, style]}
     >
       <Icon name={icon} size={size} color={color} />
     </Pressable>
@@ -99,9 +108,9 @@ export function ActionTile({ icon, label, onPress, busy }: { icon: IconName; lab
   const a = useAccent()
   return (
     <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={label} style={styles.tile}>
-      {({ pressed }) => (
+      {({ pressed, hovered }: PressState) => (
         <>
-          <View style={[styles.tileIcon, pressed && { backgroundColor: C.surface3 }]}>
+          <View style={[styles.tileIcon, (pressed || hovered) && { backgroundColor: C.surface2, borderColor: C.lineStrong }]}>
             {busy ? <ActivityIndicator color={a.accentText} /> : <Icon name={icon} size={20} color={a.accentText} />}
           </View>
           <Text style={styles.tileLabel}>{label}</Text>
@@ -158,7 +167,7 @@ export function ScreenHeader({ title, right, onBack }: { title: string; right?: 
       <Text style={[T.h2, { flex: 1 }]} accessibilityRole="header" numberOfLines={1}>
         {title}
       </Text>
-      {right ?? <View style={{ width: 36 }} />}
+      {right ?? <View style={{ width: 44 }} />}
     </View>
   )
 }
@@ -174,18 +183,39 @@ export function Chip({ label, selected, onPress, color, small }: { label: string
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       aria-pressed={selected}
-      style={[styles.chip, small && { paddingVertical: 5, paddingHorizontal: 10 }, selected ? { borderColor: a.accentHi, backgroundColor: a.accentSoft } : null]}
+      hitSlop={small ? 6 : 2}
+      style={({ hovered }: PressState) => [
+        styles.chip,
+        small && { minHeight: 32, paddingHorizontal: 12 },
+        hovered && !selected && { backgroundColor: C.surface2 },
+        selected ? { borderColor: a.accentHi, backgroundColor: a.accentSoft } : null,
+      ]}
     >
       {color ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
-      <Text style={[styles.chipText, selected && { color: C.text }]}>{label}</Text>
+      <Text style={[styles.chipText, selected && { color: a.accentText }]}>{label}</Text>
     </Pressable>
   )
 }
 
-export function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
-  const a = useAccent()
+/**
+ * Segmented control: a quiet track with the selected option raised, so it reads as a
+ * filter rather than a call to action. Sizes to its content unless `stretch`.
+ */
+export function Segmented<V extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  stretch,
+}: {
+  options: { value: V; label: string }[]
+  value: V
+  onChange: (v: V) => void
+  label: string
+  stretch?: boolean
+}) {
   return (
-    <View style={styles.segment} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={[styles.segment, stretch ? { alignSelf: 'stretch' } : { alignSelf: 'flex-start' }]} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -195,9 +225,10 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             accessibilityRole="tab"
             accessibilityLabel={o.label}
             accessibilityState={{ selected: on }}
-            style={[styles.segmentItem, on && { backgroundColor: a.accent }]}
+            hitSlop={{ top: 4, bottom: 4 }}
+            style={({ hovered }: PressState) => [styles.segmentItem, stretch && { flex: 1 }, on ? styles.segmentOn : hovered && { backgroundColor: C.surface3 }]}
           >
-            <Text style={[styles.segmentText, on && { color: '#fff' }]}>{o.label}</Text>
+            <Text style={[styles.segmentText, on && { color: C.text }]}>{o.label}</Text>
           </Pressable>
         )
       })}
@@ -210,36 +241,93 @@ export function Toggle({ value, onChange, label, hint }: { value: boolean; onCha
   return (
     <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label} style={styles.toggleRow}>
       <View style={{ flex: 1 }}>
-        <Text style={T.body}>{label}</Text>
+        <Text style={T.h3}>{label}</Text>
         {hint ? <Text style={[T.small, { marginTop: 2 }]}>{hint}</Text> : null}
       </View>
-      <View style={[styles.track, value && { backgroundColor: a.accentHi }]}>
+      <View style={[styles.track, value && { backgroundColor: a.accent }]}>
         <View style={[styles.knob, value && { transform: [{ translateX: 18 }] }]} />
       </View>
     </Pressable>
   )
 }
 
-/* ---------------------------------------------------------- decorations */
+/* ---------------------------------------------------------- simulation */
 
-export function DemoBanner() {
+const HAZARD = '#E0A43A'
+
+/** Diagonal hazard stripes, drawn in SVG so they match on every platform. */
+export function Stripes({ height, opacity = 1 }: { height: number; opacity?: number }) {
+  const id = `stripes${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   return (
-    <View style={styles.banner} accessibilityRole="text" accessibilityLabel="Demo. Simulated prices. No real trading or funds.">
-      <View style={styles.bannerDot} />
-      <Text style={styles.bannerText}>DEMO · simulated prices · no real trading or funds</Text>
+    <Svg width="100%" height={height} style={StyleSheet.absoluteFill} {...svgHidden}>
+      <Defs>
+        <Pattern id={id} patternUnits="userSpaceOnUse" width={14} height={14} patternTransform="rotate(-45)">
+          <Rect width={14} height={14} fill="#16120A" />
+          <Line x1={0} y1={0} x2={0} y2={14} stroke={HAZARD} strokeWidth={14} strokeOpacity={opacity} />
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height={height} fill={`url(#${id})`} />
+    </Svg>
+  )
+}
+
+/** The striped band that marks every demo screen as a simulation with play money. */
+export function DemoBanner({ compact }: { compact?: boolean }) {
+  const h = compact ? 26 : 30
+  return (
+    <View style={[styles.band, { height: h }]} accessibilityRole="text" accessibilityLabel="Simulation. Fictional coins and money. No real trading or funds.">
+      <Stripes height={h} opacity={0.9} />
+      <View style={styles.bandLabel}>
+        <Text style={styles.bandText} numberOfLines={1}>
+          SIMULATION
+        </Text>
+        <Text style={styles.bandSub} numberOfLines={1}>
+          {compact ? 'play money' : 'fictional coins & money · no real funds'}
+        </Text>
+      </View>
     </View>
+  )
+}
+
+/** Props that pin a subtree to the dark palette on the web (the demo is always dark). */
+export const darkScope: object = Platform.OS === 'web' ? { dataSet: { theme: 'dark' } } : {}
+
+/** The way into the demo from the tracker: a dark, striped card so it never reads as part of your real portfolio. */
+export function DemoEntry({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable
+      {...darkScope}
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel="Open the wallet and merchant demo. A simulation with fictional coins and play money."
+      style={({ hovered, pressed }: PressState) => [styles.demoEntry, (hovered || pressed) && { borderColor: 'rgba(224,164,58,0.7)' }, style]}
+    >
+      <View style={{ height: 8, overflow: 'hidden' }}>
+        <Stripes height={8} opacity={0.9} />
+      </View>
+      <View style={{ padding: S.md, gap: 4 }}>
+        <Row gap={6}>
+          <PocketMark size={16} fill={HAZARD} />
+          <Text style={styles.bandText}>SIMULATION</Text>
+        </Row>
+        <Text style={[T.h3, { color: '#F3EBDD' }]}>Wallet & merchant demo</Text>
+        <Text style={[T.tiny, { color: '#B9AE9A' }]}>Fictional coins and play money. Nothing there touches your portfolio.</Text>
+      </View>
+    </Pressable>
   )
 }
 
 export function DemoBadge() {
   return (
     <View style={styles.badge}>
-      <Text style={styles.badgeText}>● DEMO MONEY</Text>
+      <Text style={styles.badgeText}>PLAY MONEY</Text>
     </View>
   )
 }
 
-const AVATAR_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#a855f7', '#06b6d4', '#84cc16']
+/* ---------------------------------------------------------- decorations */
+
+const AVATAR_COLORS = ['#2F78C4', '#0E8F7E', '#B86E14', '#B4426F', '#4F7F22', '#23859C', '#A4553A', '#6E7A2A']
 
 export function initials(name: string) {
   return name
@@ -261,7 +349,7 @@ export function Avatar({ name, hue, size = 40 }: { name: string; hue?: number; s
       importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: AVATAR_COLORS[h % AVATAR_COLORS.length], alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.36 }}>{initials(name)}</Text>
+      <Text style={[font('text', 600), { color: '#fff', fontSize: size * 0.36 }]}>{initials(name)}</Text>
     </View>
   )
 }
@@ -275,7 +363,7 @@ export function CoinIcon({ symbol, size = 40 }: { symbol: AssetSymbol | 'USD'; s
       importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color + '33', borderWidth: 1.5, borderColor: color, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text style={{ color, fontWeight: '800', fontSize: size * 0.38 }}>{label}</Text>
+      <Text style={[font('display', 800), { color, fontSize: size * 0.38 }]}>{label}</Text>
     </View>
   )
 }
@@ -290,12 +378,12 @@ export function Pill({ text, tone }: { text: string; tone: 'up' | 'down' | 'warn
     down: [C.downSoft, C.down],
     warn: [C.warnSoft, C.warn],
     info: [C.infoSoft, C.info],
-    muted: ['rgba(255,255,255,0.08)', C.textDim],
+    muted: [C.surface3, C.textDim],
   } as const
   const [bg, fg] = map[tone]
   return (
     <View style={{ backgroundColor: bg, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' }}>
-      <Text style={{ color: fg, fontSize: 11, fontWeight: '700' }}>{text}</Text>
+      <Text style={[font('text', 600), { color: fg, fontSize: 12 }]}>{text}</Text>
     </View>
   )
 }
@@ -317,29 +405,33 @@ export function Pressy(props: PressableProps & { style?: StyleProp<ViewStyle> })
 export const textStyles = StyleSheet.create({ up: { color: C.up } as TextStyle, down: { color: C.down } as TextStyle })
 
 const styles = StyleSheet.create({
-  btn: { minHeight: 48, borderRadius: R.lg, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.sm, borderWidth: 1 },
-  btnSmall: { minHeight: 34, borderRadius: R.md, paddingHorizontal: S.md },
-  btnText: { fontSize: 15, fontWeight: '700' },
-  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  btn: { minHeight: 48, borderRadius: R.md, paddingHorizontal: S.lg + 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.sm, borderWidth: 1 },
+  btnSmall: { minHeight: 36, borderRadius: R.sm + 2, paddingHorizontal: S.md },
+  btnText: { ...font('text', 600), fontSize: 15, letterSpacing: 0.1 },
+  btnTextSmall: { fontSize: 13 },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   tile: { alignItems: 'center', gap: 6, flex: 1, minWidth: 56 },
-  tileIcon: { width: 50, height: 50, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { color: C.textDim, fontSize: 12, fontWeight: '600' },
-  card: { backgroundColor: C.surface, borderRadius: R.xl, borderWidth: 1, borderColor: C.line, padding: S.lg },
+  tileIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { ...font('text', 500), color: C.textDim, fontSize: 12 },
+  card: { backgroundColor: C.surface, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, padding: S.lg },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: S.md, gap: S.sm, flexWrap: 'wrap' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingHorizontal: S.sm, paddingBottom: S.sm, backgroundColor: C.app },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.pill, paddingVertical: 7, paddingHorizontal: 12 },
-  chipText: { color: C.muted, fontSize: 13, fontWeight: '600' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: S.xs, paddingHorizontal: S.xs, paddingBottom: S.sm, backgroundColor: C.app },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.pill, minHeight: 36, paddingHorizontal: 14 },
+  chipText: { ...font('text', 500), color: C.muted, fontSize: 13 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  segment: { flexDirection: 'row', backgroundColor: C.bg, borderRadius: R.md, padding: 3 },
-  segmentItem: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: R.sm },
-  segmentText: { color: C.muted, fontWeight: '700', fontSize: 13 },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: S.md },
+  segment: { flexDirection: 'row', backgroundColor: C.surface2, borderRadius: R.sm + 2, padding: 3, borderWidth: 1, borderColor: C.line },
+  segmentItem: { minHeight: 30, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: R.sm - 1 },
+  segmentOn: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.lineStrong },
+  segmentText: { ...font('text', 600), color: C.muted, fontSize: 13, ...tabular },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: S.md, minHeight: 44 },
   track: { width: 42, height: 24, borderRadius: 12, backgroundColor: C.surface3, padding: 3 },
   knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' },
-  banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(252,211,77,0.1)', borderBottomWidth: 1, borderColor: 'rgba(252,211,77,0.25)', paddingVertical: 5, paddingHorizontal: S.md },
-  bannerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.warn },
-  bannerText: { color: '#fde68a', fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
-  badge: { borderWidth: 1, borderColor: 'rgba(252,211,77,0.4)', backgroundColor: 'rgba(252,211,77,0.1)', borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { color: '#fde68a', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
-  empty: { flexDirection: 'row', alignItems: 'center', gap: S.sm, borderWidth: 1, borderStyle: 'dashed', borderColor: C.lineStrong, borderRadius: R.lg, padding: S.lg },
+  band: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  bandLabel: { flexDirection: 'row', alignItems: 'baseline', gap: 6, backgroundColor: '#16120A', borderRadius: R.xs, paddingHorizontal: 10, paddingVertical: 2 },
+  bandText: { ...font('text', 700), color: HAZARD, fontSize: 11, letterSpacing: 1.2 },
+  bandSub: { ...font('text', 500), color: '#E8D3A8', fontSize: 11 },
+  badge: { borderWidth: 1, borderColor: 'rgba(224,164,58,0.5)', backgroundColor: 'rgba(224,164,58,0.12)', borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  badgeText: { ...font('text', 700), color: '#F5CD82', fontSize: 10, letterSpacing: 0.8 },
+  demoEntry: { backgroundColor: '#14110B', borderRadius: R.lg, borderWidth: 1, borderColor: 'rgba(224,164,58,0.35)', overflow: 'hidden' },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: S.sm, borderWidth: 1, borderStyle: 'dashed', borderColor: C.lineStrong, borderRadius: R.md, padding: S.lg },
 })

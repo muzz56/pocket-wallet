@@ -1,29 +1,13 @@
 import type { ReactNode } from 'react'
-import { svgHidden } from '@/components/Icon'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Svg, Defs, LinearGradient, Rect, Stop, Path } from 'react-native-svg'
 import { BusinessDashboard } from '@/features/business/BusinessDashboard'
 import { setFlakyNetwork } from '@/features/ui/uiSlice'
 import { exitDemo } from '@/lib/nav'
 import { resetDemo } from '@/store'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { C, R, S, T } from '@/theme'
-import { Btn, DemoBadge, Toggle } from './ui'
-
-function Logo() {
-  return (
-    <Svg width={32} height={32} viewBox="0 0 64 64" {...svgHidden}>
-      <Defs>
-        <LinearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#818cf8" />
-          <Stop offset="1" stopColor="#4f46e5" />
-        </LinearGradient>
-      </Defs>
-      <Rect width={64} height={64} rx={16} fill="url(#logo)" />
-      <Path d="M22 48V16h13a10 10 0 0 1 0 20H22" stroke="#fff" strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  )
-}
+import { C, DEMO_ACCENT, font, R, S, T } from '@/theme'
+import { PocketMark } from './PocketMark'
+import { Btn, DemoBanner, Toggle } from './ui'
 
 /**
  * Wide web layout: the wallet in a phone frame on the left, the café's
@@ -36,15 +20,15 @@ export function DesktopShell({ wallet }: { wallet: ReactNode }) {
 
   return (
     <View style={{ flex: 1 }}>
+      <DemoBanner />
       <View style={styles.header}>
-        <Logo />
+        <PocketMark size={30} fill={DEMO_ACCENT.accentHi} ink="#1E1503" />
         <View style={{ flex: 1 }}>
           <Text style={[T.h2, { fontSize: 18 }]} accessibilityRole="header" aria-level={1}>
-            Demo: wallet & merchant
+            Pocket <Text style={{ ...font('display', 600), color: DEMO_ACCENT.accentText }}>Demo</Text>
           </Text>
-          <Text style={T.small}>A simulation with fictional coins and money · wallet and café dashboard on one Redux store</Text>
+          <Text style={T.small}>Wallet and café dashboard on one Redux store. Fictional coins, play money.</Text>
         </View>
-        <DemoBadge />
         <View style={{ width: 190 }}>
           <Toggle value={flaky} onChange={(v) => dispatch(setFlakyNetwork(v))} label="Flaky network" />
         </View>
@@ -89,11 +73,11 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     borderRadius: 48,
     borderWidth: 10,
-    borderColor: '#1c1a3f',
+    borderColor: '#1B201D',
     backgroundColor: C.app,
     overflow: 'hidden',
-    boxShadow: '0 30px 80px rgba(0,0,0,0.55)',
+    boxShadow: '0 0 0 1px rgba(224,164,58,0.25), 0 30px 80px rgba(0,0,0,0.55)',
   },
-  notch: { position: 'absolute', top: 8, alignSelf: 'center', width: 96, height: 22, borderRadius: R.pill, backgroundColor: '#05040f', zIndex: 10 },
+  notch: { position: 'absolute', top: 8, alignSelf: 'center', width: 96, height: 22, borderRadius: R.pill, backgroundColor: '#050706', zIndex: 10 },
   screen: { flex: 1, paddingTop: 34 },
 })

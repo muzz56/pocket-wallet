@@ -37,6 +37,8 @@ export interface TrackerPrefs {
   currency: Currency
   hideBalances: boolean
   notifications: boolean
+  /** Light, dark or follow the system (web; the phone app is dark). */
+  theme: 'system' | 'light' | 'dark'
   /** Optional free CoinGecko Demo key, kept on this device only. */
   apiKey: string
 }
