@@ -1,5 +1,7 @@
-/** All money is stored as integer cents to avoid floating point drift. */
+/** Fiat money is stored as integer cents to avoid floating point drift. */
 export type Cents = number
+
+/* ------------------------------------------------------------------ fiat */
 
 export type Category =
   | 'Food & Drink'
@@ -9,28 +11,18 @@ export type Category =
   | 'Bills'
   | 'Entertainment'
   | 'Transfers'
+  | 'Crypto'
   | 'Income'
-
-export const SPEND_CATEGORIES: Category[] = [
-  'Food & Drink',
-  'Groceries',
-  'Transport',
-  'Shopping',
-  'Bills',
-  'Entertainment',
-  'Transfers',
-]
 
 export interface Contact {
   id: string
   name: string
   handle: string
   kind: 'person' | 'business'
-  /** Index into the avatar palette. */
   hue: number
 }
 
-export type TxnKind = 'p2p_out' | 'p2p_in' | 'request' | 'card' | 'qr' | 'refund' | 'income' | 'top_up'
+export type TxnKind = 'p2p_out' | 'p2p_in' | 'request' | 'card' | 'qr' | 'refund' | 'income' | 'top_up' | 'crypto'
 export type TxnStatus = 'completed' | 'pending' | 'failed' | 'refunded'
 
 export interface Txn {
@@ -44,15 +36,75 @@ export interface Txn {
   kind: TxnKind
   status: TxnStatus
   note?: string
-  /** For pending requests: when the simulated contact pays. */
   resolveAt?: string
 }
 
 export interface Wallet {
   owner: { name: string; handle: string }
+  /** Cash balance in cents. Buying crypto spends it, selling adds to it. */
   balance: Cents
   card: { last4: string; number: string; expiry: string; holder: string }
 }
+
+/* ---------------------------------------------------------------- crypto */
+
+export type AssetSymbol = 'NVA' | 'LMN' | 'ORB' | 'EMB' | 'PUSD'
+
+export type Holdings = Record<AssetSymbol, number>
+
+export type CryptoTxType = 'buy' | 'sell' | 'swap' | 'send' | 'receive'
+export type CryptoTxStatus = 'pending' | 'confirmed' | 'failed'
+export type FeeTier = 'slow' | 'normal' | 'fast'
+
+export interface CryptoTx {
+  id: string
+  hash: string
+  createdAt: string
+  type: CryptoTxType
+  status: CryptoTxStatus
+  /** What left the wallet (USD for buys). */
+  fromAsset: AssetSymbol | 'USD'
+  fromAmount: number
+  /** What arrives (USD for sells, nothing for sends). */
+  toAsset?: AssetSymbol | 'USD'
+  toAmount?: number
+  usdValue: number
+  fee: number
+  feeAsset: AssetSymbol | 'USD'
+  feeTier?: FeeTier
+  address?: string
+  label?: string
+  confirmations: number
+  required: number
+  /** Milliseconds per simulated block. */
+  blockMs: number
+  failureReason?: string
+}
+
+export interface AddressBookEntry {
+  label: string
+  address: string
+}
+
+export interface Quote {
+  id: string
+  side: 'buy' | 'sell' | 'swap'
+  fromAsset: AssetSymbol | 'USD'
+  toAsset: AssetSymbol | 'USD'
+  fromAmount: number
+  /** Units of toAsset per one fromAsset. */
+  rate: number
+  fee: number
+  feeAsset: AssetSymbol | 'USD'
+  slippageBps: number
+  expectedTo: number
+  minTo: number
+  usdValue: number
+  createdAt: string
+  expiresAt: string
+}
+
+/* -------------------------------------------------------------- merchant */
 
 export type PaymentMethod = 'Pocket QR' | 'Pocket transfer' | 'Card tap'
 
@@ -63,7 +115,6 @@ export interface MerchantPayment {
   customer: string
   method: PaymentMethod
   status: 'succeeded' | 'refunded'
-  /** Set when the payment came from the demo wallet, so refunds can flow back. */
   walletTxnId?: string
   refundedAt?: string
 }
@@ -107,6 +158,12 @@ export interface Db {
   contacts: Contact[]
   transactions: Txn[]
   merchant: Merchant
+  crypto: {
+    address: string
+    holdings: Holdings
+    txs: CryptoTx[]
+    addressBook: AddressBookEntry[]
+  }
 }
 
 export interface ApiError {

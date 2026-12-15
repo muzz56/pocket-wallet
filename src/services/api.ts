@@ -1,7 +1,7 @@
 import { createApi, type BaseQueryFn } from '@reduxjs/toolkit/query/react'
-import { routes, type RouteName, type SendMoneyArgs, type RequestMoneyArgs } from '../mock/db'
-import type { ApiError, Contact, FeedEvent, MerchantPayment, Payout, Txn, Wallet } from '../mock/types'
-import { uid } from '../lib/rng'
+import { uid } from '@/lib/rng'
+import { routes, type QuoteArgs, type RequestMoneyArgs, type RouteName, type SendCryptoArgs, type SendMoneyArgs } from '@/mock/db'
+import type { AddressBookEntry, ApiError, Contact, CryptoTx, FeedEvent, Holdings, MerchantPayment, Payout, Quote, Txn, Wallet } from '@/mock/types'
 
 /* ------------------------------------------------------------ base query */
 
@@ -16,18 +16,20 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
  * A baseQuery that never leaves the browser. It adds realistic latency,
  * optionally fails on purpose ("Flaky network" toggle) so optimistic updates
  * visibly roll back, and returns deep copies so the frozen RTK cache never
- * shares objects with the mock server.
+ * shares objects with the mock server. Handlers also get { flaky } so pending
+ * transactions can fail on purpose.
  */
 export const mockBaseQuery: BaseQueryFn<MockRequest, unknown, ApiError> = async ({ route, body }, api) => {
-  const isWrite = !route.startsWith('get')
+  const isWrite = !route.startsWith('get') && route !== 'requestQuote'
   await wait(isWrite ? 450 + Math.random() * 500 : 180 + Math.random() * 250)
   const state = api.getState() as { ui: { flakyNetwork: boolean } }
-  if (isWrite && state.ui.flakyNetwork && Math.random() < 0.5) {
+  if (isWrite && state.ui.flakyNetwork && Math.random() < 0.35) {
     return { error: { status: 503, message: 'Network hiccup (simulated). Nothing was charged.' } }
   }
   try {
-    const handler = routes[route] as (arg: unknown) => unknown
-    return { data: structuredClone(handler(body)) }
+    const handler = routes[route] as (arg: unknown, ctx: { flaky: boolean }) => unknown
+    const result = handler(body, { flaky: state.ui.flakyNetwork })
+    return { data: result === undefined ? null : JSON.parse(JSON.stringify(result)) }
   } catch (e) {
     const err = e as Partial<ApiError>
     return { error: { status: err.status ?? 500, message: err.message ?? 'Something went wrong' } }
@@ -42,7 +44,7 @@ export type RevenuePoint = ReturnType<typeof routes.getRevenue>[number]
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: mockBaseQuery,
-  tagTypes: ['Wallet', 'Transactions', 'Contacts', 'Merchant', 'Payments', 'Payouts', 'Feed'],
+  tagTypes: ['Wallet', 'Transactions', 'Contacts', 'Merchant', 'Payments', 'Payouts', 'Feed', 'Holdings', 'CryptoTxs', 'Addresses'],
   endpoints: (build) => ({
     /* wallet */
     getWallet: build.query<Wallet, void>({
@@ -168,6 +170,79 @@ export const api = createApi({
     createPayout: build.mutation<Payout, void>({
       query: () => ({ route: 'createPayout' }),
     }),
+
+    /* crypto */
+    getHoldings: build.query<{ holdings: Holdings; address: string }, void>({
+      query: () => ({ route: 'getHoldings' }),
+      providesTags: ['Holdings'],
+    }),
+    getCryptoTxs: build.query<CryptoTx[], void>({
+      query: () => ({ route: 'getCryptoTxs' }),
+      providesTags: ['CryptoTxs'],
+    }),
+    getAddressBook: build.query<AddressBookEntry[], void>({
+      query: () => ({ route: 'getAddressBook' }),
+      providesTags: ['Addresses'],
+    }),
+    /** A quote is a write: the server remembers it and it expires in 15 s. */
+    requestQuote: build.mutation<Quote, QuoteArgs>({
+      query: (body) => ({ route: 'requestQuote', body }),
+    }),
+    executeQuote: build.mutation<CryptoTx, { quoteId: string }>({
+      query: (body) => ({ route: 'executeQuote', body }),
+    }),
+    /**
+     * Optimistic send: holdings drop and a pending row appears before the
+     * server answers. A rejected send undoes both patches.
+     */
+    sendCrypto: build.mutation<CryptoTx, SendCryptoArgs & { fee: number; usdValue: number }>({
+      query: ({ fee: _fee, usdValue: _usd, ...body }) => ({ route: 'sendCrypto', body }),
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        const tempId = uid('tmp')
+        const holdingsPatch = dispatch(
+          api.util.updateQueryData('getHoldings', undefined, (draft) => {
+            draft.holdings[arg.asset] -= arg.amount + arg.fee
+          }),
+        )
+        const txPatch = dispatch(
+          api.util.updateQueryData('getCryptoTxs', undefined, (draft) => {
+            draft.unshift({
+              id: tempId,
+              hash: '0x…',
+              createdAt: new Date().toISOString(),
+              type: 'send',
+              status: 'pending',
+              fromAsset: arg.asset,
+              fromAmount: arg.amount,
+              usdValue: arg.usdValue,
+              fee: arg.fee,
+              feeAsset: arg.asset,
+              feeTier: arg.feeTier,
+              address: arg.to,
+              label: arg.label,
+              confirmations: 0,
+              required: 6,
+              blockMs: 1000,
+            })
+          }),
+        )
+        try {
+          const { data } = await queryFulfilled
+          dispatch(
+            api.util.updateQueryData('getCryptoTxs', undefined, (draft) => {
+              const i = draft.findIndex((t) => t.id === tempId)
+              if (i >= 0) draft[i] = data
+            }),
+          )
+        } catch {
+          holdingsPatch.undo()
+          txPatch.undo()
+        }
+      },
+    }),
+    simulateDeposit: build.mutation<CryptoTx, { asset: SendCryptoArgs['asset'] }>({
+      query: (body) => ({ route: 'simulateDeposit', body }),
+    }),
   }),
 })
 
@@ -185,4 +260,11 @@ export const {
   useGetFeedQuery,
   useRefundPaymentMutation,
   useCreatePayoutMutation,
+  useGetHoldingsQuery,
+  useGetCryptoTxsQuery,
+  useGetAddressBookQuery,
+  useRequestQuoteMutation,
+  useExecuteQuoteMutation,
+  useSendCryptoMutation,
+  useSimulateDepositMutation,
 } = api

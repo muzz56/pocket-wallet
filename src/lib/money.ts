@@ -1,4 +1,4 @@
-import type { Cents } from '../mock/types'
+import type { Cents } from '@/mock/types'
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const usdCompact = new Intl.NumberFormat('en-US', {

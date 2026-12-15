@@ -1,4 +1,5 @@
-import type { SVGProps } from 'react'
+import { Platform } from 'react-native'
+import Svg, { Path } from 'react-native-svg'
 
 const paths = {
   send: 'M7 17 17 7M9 7h8v8',
@@ -22,25 +23,36 @@ const paths = {
   refund: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   bank: 'M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18',
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
+  lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
+  shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z',
+  swap: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
+  buy: 'M12 5v14M5 12h14',
+  sell: 'M5 12h14',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  share: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',
+  paste: 'M9 4h6v3H9zM7 5H5v16h14V5h-2',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  home: 'M3 11l9-7 9 7M5 10v10h14V10',
+  activity: 'M3 12h4l3-8 4 16 3-8h4',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  cash: 'M3 7h18v10H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 10v.01M18 14v.01',
+  fingerprint: 'M12 11v3a8 8 0 0 1-2 5M8 7.5A5 5 0 0 1 17 10v2M7 12a5 5 0 0 1 .3-1.7M14.8 14.5A12 12 0 0 1 13 20M4 12a8 8 0 0 1 14.6-4.6M20 12v.5',
+  alert: 'M12 3l10 18H2zM12 10v4M12 17.5v.01',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
 } as const
+
+/** Hide decorative SVG from assistive tech. react-native-svg passes props straight to the DOM on the web, so use aria-hidden there. */
+export const svgHidden =
+  Platform.OS === 'web' ? ({ 'aria-hidden': true } as const) : ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const)
 
 export type IconName = keyof typeof paths
 
-export function Icon({ name, className = 'h-5 w-5', ...rest }: { name: IconName } & SVGProps<SVGSVGElement>) {
+/** Stroke icons drawn with react-native-svg: no icon font to load on any platform. */
+export function Icon({ name, size = 20, color = '#f1f5f9', strokeWidth = 1.9 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.9}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-      className={className}
-      {...rest}
-    >
-      <path d={paths[name]} />
-    </svg>
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" {...svgHidden}>
+      <Path d={paths[name]} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   )
 }

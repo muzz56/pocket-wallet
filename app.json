@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Pocket",
+    "slug": "pocket-wallet",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "pocketwallet",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07061a",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Unlock the Pocket demo with Face ID."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#4f46e5",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
+      }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Pocket · Crypto wallet + Business demo",
+      "shortName": "Pocket",
+      "themeColor": "#0b0a1f",
+      "backgroundColor": "#07061a",
+      "description": "Pocket: a simulated crypto wallet and a café merchant dashboard sharing one Redux store. Demo, fictional coins, no real funds."
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#07061a",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Pocket uses the camera to scan wallet address QR codes (demo).",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock the Pocket demo with Face ID."
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/pocket-wallet",
+      "typedRoutes": false
+    }
+  }
+}

@@ -1,61 +1,40 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
-export type View = 'wallet' | 'business'
-export type Sheet = null | 'send' | 'request' | 'qr' | 'topup'
-
 export interface Toast {
   id: number
   tone: 'success' | 'error' | 'info'
   text: string
 }
 
-export interface UiState {
-  view: View
-  sheet: Sheet
+export interface UiPrefs {
   hideBalance: boolean
   flakyNetwork: boolean
   liveCustomers: boolean
+  priceAlerts: boolean
+}
+
+export interface UiState extends UiPrefs {
   toasts: Toast[]
+  /** Address picked up by the camera scanner, read by the send screen. */
+  scannedAddress: string | null
 }
 
-export const UI_STORAGE_KEY = 'pocket.ui.v1'
-type PersistedUi = Pick<UiState, 'view' | 'hideBalance' | 'flakyNetwork' | 'liveCustomers'>
+export const UI_STORAGE_KEY = 'pocket.ui.v2'
 
-function loadPersisted(): Partial<PersistedUi> {
-  try {
-    return JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? '{}') as Partial<PersistedUi>
-  } catch {
-    return {}
-  }
-}
+export const defaultPrefs: UiPrefs = { hideBalance: false, flakyNetwork: false, liveCustomers: true, priceAlerts: true }
 
-export function selectPersistedUi(s: UiState): PersistedUi {
-  return { view: s.view, hideBalance: s.hideBalance, flakyNetwork: s.flakyNetwork, liveCustomers: s.liveCustomers }
-}
-
-const defaults: UiState = {
-  view: 'wallet',
-  sheet: null,
-  hideBalance: false,
-  flakyNetwork: false,
-  liveCustomers: true,
-  toasts: [],
+export function selectPrefs(s: UiState): UiPrefs {
+  return { hideBalance: s.hideBalance, flakyNetwork: s.flakyNetwork, liveCustomers: s.liveCustomers, priceAlerts: s.priceAlerts }
 }
 
 let toastId = 0
 
 const uiSlice = createSlice({
   name: 'ui',
-  initialState: (): UiState => ({ ...defaults, ...loadPersisted(), sheet: null, toasts: [] }),
+  initialState: (): UiState => ({ ...defaultPrefs, toasts: [], scannedAddress: null }),
   reducers: {
-    setView(state, action: PayloadAction<View>) {
-      state.view = action.payload
-    },
-    openSheet(state, action: PayloadAction<Exclude<Sheet, null>>) {
-      state.sheet = action.payload
-    },
-    closeSheet(state) {
-      state.sheet = null
+    prefsLoaded(state, action: PayloadAction<Partial<UiPrefs>>) {
+      Object.assign(state, action.payload)
     },
     toggleHideBalance(state) {
       state.hideBalance = !state.hideBalance
@@ -65,6 +44,12 @@ const uiSlice = createSlice({
     },
     setLiveCustomers(state, action: PayloadAction<boolean>) {
       state.liveCustomers = action.payload
+    },
+    setPriceAlerts(state, action: PayloadAction<boolean>) {
+      state.priceAlerts = action.payload
+    },
+    setScannedAddress(state, action: PayloadAction<string | null>) {
+      state.scannedAddress = action.payload
     },
     pushToast: {
       reducer(state, action: PayloadAction<Toast>) {
@@ -78,18 +63,18 @@ const uiSlice = createSlice({
       state.toasts = state.toasts.filter((t) => t.id !== action.payload)
     },
     resetUi() {
-      return { ...defaults }
+      return { ...defaultPrefs, toasts: [], scannedAddress: null }
     },
   },
 })
 
 export const {
-  setView,
-  openSheet,
-  closeSheet,
+  prefsLoaded,
   toggleHideBalance,
   setFlakyNetwork,
   setLiveCustomers,
+  setPriceAlerts,
+  setScannedAddress,
   pushToast,
   dismissToast,
   resetUi,

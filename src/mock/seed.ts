@@ -1,5 +1,7 @@
-import { createRng, type Rng } from '../lib/rng'
-import type { Category, Contact, Db, FeedEvent, MerchantPayment, Payout, Txn } from './types'
+import { makeAddress, fakeHash } from '@/lib/crypto'
+import { createRng, type Rng } from '@/lib/rng'
+import { COIN } from './market'
+import type { AssetSymbol, Category, Contact, CryptoTx, Db, FeedEvent, MerchantPayment, Payout, Txn } from './types'
 
 /**
  * Seeded generator for the whole demo world. Every person, business and amount
@@ -7,7 +9,7 @@ import type { Category, Contact, Db, FeedEvent, MerchantPayment, Payout, Txn } f
  * the data always looks recent.
  */
 
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 export const DEFAULT_SEED = 20261215
 export const MERCHANT_ID = 'c_marigold'
 export const MERCHANT_NAME = 'Marigold Coffee Co.'
@@ -15,7 +17,7 @@ export const MERCHANT_NAME = 'Marigold Coffee Co.'
 const FIRST = ['Maya', 'Leo', 'Priya', 'Sam', 'Noor', 'Diego', 'Hana', 'Theo', 'Ines', 'Kofi', 'Ruby', 'Felix', 'Zara', 'Omar', 'Lena', 'Jun', 'Aria', 'Ezra', 'Tess', 'Malik']
 const LAST = ['Okafor', 'Brandt', 'Nair', 'Whitaker', 'Haddad', 'Alvarez', 'Sato', 'Marsh', 'Duarte', 'Mensah', 'Castell', 'Lindqvist', 'Pereira', 'Kowal', 'Achebe', 'Moreau']
 
-const SHOPS: Record<Exclude<Category, 'Transfers' | 'Income'>, { names: string[]; min: number; max: number }> = {
+const SHOPS: Record<Exclude<Category, 'Transfers' | 'Income' | 'Crypto'>, { names: string[]; min: number; max: number }> = {
   'Food & Drink': { names: [MERCHANT_NAME, 'Copperkettle Diner', 'Paper Lantern Ramen', 'Sprig Salad Bar'], min: 450, max: 4200 },
   Groceries: { names: ['Mossbank Grocers', 'Fig & Thistle Market'], min: 1800, max: 12500 },
   Transport: { names: ['Zephyr Rides', 'Cityline Transit Pass', 'Quickfuel Station'], min: 275, max: 5800 },
@@ -199,6 +201,52 @@ function makeMerchant(rng: Rng, now: number) {
   }
 }
 
+function makeCrypto(rng: Rng, now: number, contacts: Contact[]) {
+  const address = makeAddress(rng)
+  const people = contacts.filter((c) => c.kind === 'person').slice(0, 4)
+  const addressBook = people.map((p) => ({ label: `${p.name.split(' ')[0]}’s wallet`, address: makeAddress(rng) }))
+  addressBook.push({ label: 'Cold storage (mine)', address: makeAddress(rng) })
+
+  const txs: CryptoTx[] = []
+  const base = (symbol: AssetSymbol) => COIN[symbol].basePrice
+  const add = (daysAgo: number, tx: Omit<CryptoTx, 'id' | 'hash' | 'createdAt' | 'confirmations' | 'required' | 'blockMs'> & { required?: number }) => {
+    const d = new Date(now - daysAgo * DAY)
+    d.setHours(rng.int(8, 22), rng.int(0, 59), 0, 0)
+    const required = tx.required ?? 6
+    txs.push({
+      id: `ct_seed_${txs.length}`,
+      hash: fakeHash(rng.next),
+      createdAt: d.toISOString(),
+      confirmations: tx.status === 'failed' ? 0 : required,
+      required,
+      blockMs: 1200,
+      ...tx,
+    })
+  }
+  const buy = (daysAgo: number, symbol: AssetSymbol, usd: number) => {
+    const price = base(symbol) * (0.9 + rng.next() * 0.2)
+    add(daysAgo, { type: 'buy', status: 'confirmed', fromAsset: 'USD', fromAmount: usd, toAsset: symbol, toAmount: (usd * 0.9925) / price, usdValue: usd, fee: usd * 0.0075, feeAsset: 'USD' })
+  }
+  buy(41, 'NVA', 150)
+  buy(33, 'ORB', 400)
+  add(27, { type: 'receive', status: 'confirmed', fromAsset: 'LMN', fromAmount: 0, toAsset: 'LMN', toAmount: 420, usdValue: 420 * base('LMN'), fee: 0, feeAsset: 'LMN', address: addressBook[0].address, label: addressBook[0].label })
+  buy(19, 'EMB', 2200)
+  add(14, { type: 'swap', status: 'confirmed', fromAsset: 'ORB', fromAmount: 200, toAsset: 'PUSD', toAmount: 200 * base('ORB') * 0.993, usdValue: 200 * base('ORB'), fee: 200 * base('ORB') * 0.005, feeAsset: 'PUSD' })
+  add(9, { type: 'send', status: 'confirmed', fromAsset: 'LMN', fromAmount: 10, usdValue: 10 * base('LMN'), fee: 0.12, feeAsset: 'LMN', feeTier: 'normal', address: addressBook[1].address, label: addressBook[1].label })
+  add(6, { type: 'sell', status: 'confirmed', fromAsset: 'EMB', fromAmount: 0.5, toAsset: 'USD', toAmount: 0.5 * base('EMB') * 0.9925, usdValue: 0.5 * base('EMB'), fee: 0.5 * base('EMB') * 0.0075, feeAsset: 'USD' })
+  add(3, { type: 'send', status: 'failed', fromAsset: 'NVA', fromAmount: 0.4, usdValue: 0.4 * base('NVA'), fee: 0.002, feeAsset: 'NVA', feeTier: 'slow', address: addressBook[2].address, label: addressBook[2].label, failureReason: 'Fee too low for the simulated network. Funds returned.' })
+  add(1, { type: 'receive', status: 'confirmed', fromAsset: 'PUSD', fromAmount: 0, toAsset: 'PUSD', toAmount: 450, usdValue: 450, fee: 0, feeAsset: 'PUSD', address: addressBook[3].address, label: addressBook[3].label })
+  buy(0.2, 'NVA', 25)
+  txs.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
+  return {
+    address,
+    addressBook,
+    txs,
+    holdings: { NVA: 3.2148, LMN: 410, ORB: 1250, EMB: 18.35, PUSD: 640.5 },
+  }
+}
+
 export function createSeedDb(seed = DEFAULT_SEED, now = Date.now()): Db {
   const rng = createRng(seed)
   const contacts = makeContacts(rng)
@@ -214,5 +262,6 @@ export function createSeedDb(seed = DEFAULT_SEED, now = Date.now()): Db {
     contacts,
     transactions: makeTransactions(rng, now, contacts),
     merchant: makeMerchant(rng, now),
+    crypto: makeCrypto(createRng(seed ^ 0xc0ffee), now, contacts),
   }
 }
