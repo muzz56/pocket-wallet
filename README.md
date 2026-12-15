@@ -41,7 +41,7 @@ A browser-only fintech demo with two apps sharing one Redux store: a mobile **wa
   - The mock server reports which tags changed, so the dashboard refetches when the wallet pays the café
 - **Recharts** for the donut and area charts (CVD-checked category palette, table views for both)
 - **localStorage** persistence for the server state and UI preferences, plus `storage` events for cross-tab sync
-- Deployed to GitHub Pages by a GitHub Actions workflow
+- Static build hosted on GitHub Pages from the `gh-pages` branch
 
 ## Accessibility and responsiveness
 
@@ -58,6 +58,10 @@ npm run dev
 ```
 
 Needs Node 20.19+ (see `.nvmrc`). `npm run build` type-checks and builds to `dist/`.
+
+## Deploy
+
+GitHub Pages serves the `gh-pages` branch, which holds only the built site. There is no CI workflow: `npm run deploy` builds locally and force-pushes `dist/` to `gh-pages` (see `scripts/deploy-gh-pages.sh`). Vite's `base` is `/pocket-wallet/` to match the Pages URL.
 
 ## Project layout
 
