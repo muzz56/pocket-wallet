@@ -65,7 +65,7 @@ GitHub Pages serves the `gh-pages` branch, which holds only the built site. Ther
 
 1. Type-checks the project.
 2. Runs `npx expo export -p web`. `experiments.baseUrl` in `app.json` is `/pocket-wallet` to match the Pages URL.
-3. Copies `index.html` to `404.html` so deep links load the app.
+3. Copies `index.html` into a folder for each fixed route, and to `404.html` for the rest, so deep links and reloads load the app.
 4. Adds `.nojekyll`.
 5. Force-pushes `dist/` to `gh-pages`.
 

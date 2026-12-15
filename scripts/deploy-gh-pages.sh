@@ -13,7 +13,13 @@ author_email="$(git config user.email)"
 npm run typecheck
 rm -rf dist
 npx expo export -p web   # experiments.baseUrl in app.json is /pocket-wallet
-# Pages has no SPA fallback: serve the app for unknown paths so deep links work.
+# Pages has no SPA fallback. Give each fixed route its own copy of the app so a
+# reload there returns 200, and use 404.html as the catch-all (e.g. /tx/<id>).
+for route in activity cash business settings trade send receive scan cash-transfer pay-merchant \
+  coin/NVA coin/LMN coin/ORB coin/EMB coin/PUSD; do
+  mkdir -p "dist/$route"
+  cp dist/index.html "dist/$route/index.html"
+done
 cp dist/index.html dist/404.html
 # Skip Jekyll so the _expo/ folder is served.
 touch dist/.nojekyll
