@@ -51,18 +51,18 @@ export default function Home() {
       </View>
 
       <Row style={{ justifyContent: 'space-between' }}>
-        <ActionTile icon="buy" label="Buy" onPress={() => router.push('/trade?mode=buy')} />
-        <ActionTile icon="sell" label="Sell" onPress={() => router.push('/trade?mode=sell')} />
-        <ActionTile icon="swap" label="Swap" onPress={() => router.push('/trade?mode=swap')} />
-        <ActionTile icon="send" label="Send" onPress={() => router.push('/send')} />
-        <ActionTile icon="request" label="Receive" onPress={() => router.push('/receive')} />
+        <ActionTile icon="buy" label="Buy" onPress={() => router.push('/demo/trade?mode=buy')} />
+        <ActionTile icon="sell" label="Sell" onPress={() => router.push('/demo/trade?mode=sell')} />
+        <ActionTile icon="swap" label="Swap" onPress={() => router.push('/demo/trade?mode=swap')} />
+        <ActionTile icon="send" label="Send" onPress={() => router.push('/demo/send')} />
+        <ActionTile icon="request" label="Receive" onPress={() => router.push('/demo/receive')} />
       </Row>
 
       <Card title="Coins" action={<Txt variant="tiny">24h · tap for chart</Txt>} style={{ paddingHorizontal: S.sm }}>
         {p.rows.map(({ coin, amount, value, price, change }) => (
           <Pressable
             key={coin.symbol}
-            onPress={() => router.push(`/coin/${coin.symbol}`)}
+            onPress={() => router.push(`/demo/coin/${coin.symbol}`)}
             accessibilityRole="button"
             accessibilityLabel={`${coin.name}, price ${formatUsd(price)}, ${formatPct(change)} in 24 hours, you hold ${hidden ? 'hidden' : formatAsset(amount, coin.symbol)}`}
             style={({ pressed }) => [styles.coinRow, pressed && { backgroundColor: C.surface2 }]}

@@ -17,7 +17,7 @@ import {
   useRefundPaymentMutation,
 } from '@/services/api'
 import { useAppDispatch, useAppSelector, useNow } from '@/store/hooks'
-import { C, R, S, T, tabular } from '@/theme'
+import { C, DEMO_ACCENT, R, S, T, tabular } from '@/theme'
 
 function timeAgo(iso: string, now: number) {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000))
@@ -143,7 +143,7 @@ function RevenueCard() {
           values={points.map((p) => p.net)}
           height={220}
           axes
-          color={C.accentHi}
+          color={DEMO_ACCENT.accentHi}
           format={(v) => formatMoney(Math.round(v))}
           label={(i) => points[i]?.label ?? ''}
           xTick={(i) => points[i]?.label ?? ''}

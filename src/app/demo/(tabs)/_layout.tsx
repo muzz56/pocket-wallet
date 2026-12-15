@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, type IconName } from '@/components/Icon'
 import { useIsWideWeb } from '@/store/hooks'
-import { C } from '@/theme'
+import { C, DEMO_ACCENT } from '@/theme'
 
 /**
  * Custom bottom tab bar (expo-router/ui headless tabs) so it looks the same on
@@ -17,21 +17,21 @@ export default function TabLayout() {
       <TabSlot style={{ flex: 1 }} />
       <TabList asChild>
         <TabBar>
-          <TabTrigger name="index" href="/" asChild>
+          <TabTrigger name="index" href="/demo" asChild>
             <TabButton icon="home" label="Home" />
           </TabTrigger>
-          <TabTrigger name="activity" href="/activity" asChild>
+          <TabTrigger name="activity" href="/demo/activity" asChild>
             <TabButton icon="activity" label="Activity" />
           </TabTrigger>
-          <TabTrigger name="cash" href="/cash" asChild>
+          <TabTrigger name="cash" href="/demo/cash" asChild>
             <TabButton icon="cash" label="Cash" />
           </TabTrigger>
           {!wide && (
-            <TabTrigger name="business" href="/business" asChild>
+            <TabTrigger name="business" href="/demo/business" asChild>
               <TabButton icon="store" label="Business" />
             </TabTrigger>
           )}
-          <TabTrigger name="settings" href="/settings" asChild>
+          <TabTrigger name="settings" href="/demo/settings" asChild>
             <TabButton icon="settings" label="Settings" />
           </TabTrigger>
         </TabBar>
@@ -54,8 +54,8 @@ type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { icon: IconName; label
 function TabButton({ icon, label, isFocused, ref: _ref, ...props }: TabButtonProps) {
   return (
     <Pressable {...props} style={styles.btn} accessibilityRole="tab" accessibilityState={{ selected: !!isFocused }} accessibilityLabel={label}>
-      <View style={[styles.pill, isFocused && { backgroundColor: C.accentSoft }]}>
-        <Icon name={icon} size={20} color={isFocused ? C.accentText : C.subtle} />
+      <View style={[styles.pill, isFocused && { backgroundColor: DEMO_ACCENT.accentSoft }]}>
+        <Icon name={icon} size={20} color={isFocused ? DEMO_ACCENT.accentText : C.subtle} />
       </View>
       <Text style={[styles.label, isFocused && { color: C.text }]}>{label}</Text>
     </Pressable>

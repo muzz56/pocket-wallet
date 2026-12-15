@@ -4,7 +4,7 @@ import { checkPin, promptBiometrics, savePin, setBiometricsPref } from '@/lib/se
 import { setBiometricsEnabled, unlocked } from '@/features/security/securitySlice'
 import { pushToast } from '@/features/ui/uiSlice'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { C, S, T } from '@/theme'
+import { C, DEMO_ACCENT, S, T } from '@/theme'
 import { Icon } from './Icon'
 import { PinPad } from './PinPad'
 import { Btn } from './ui'
@@ -119,5 +119,5 @@ function Unlock() {
 
 const styles = StyleSheet.create({
   cover: { ...StyleSheet.absoluteFill, backgroundColor: C.app, alignItems: 'center', justifyContent: 'center', zIndex: 50, paddingVertical: S.xl },
-  logo: { width: 56, height: 56, borderRadius: 18, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', marginBottom: S.lg },
+  logo: { width: 56, height: 56, borderRadius: 18, backgroundColor: DEMO_ACCENT.accent, alignItems: 'center', justifyContent: 'center', marginBottom: S.lg },
 })

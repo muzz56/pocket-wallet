@@ -14,9 +14,13 @@ npm run typecheck
 rm -rf dist
 npx expo export -p web   # experiments.baseUrl in app.json is /pocket-wallet
 # Pages has no SPA fallback. Give each fixed route its own copy of the app so a
-# reload there returns 200, and use 404.html as the catch-all (e.g. /tx/<id>).
-for route in activity cash business settings trade send receive scan cash-transfer pay-merchant \
-  coin/NVA coin/LMN coin/ORB coin/EMB coin/PUSD; do
+# reload there returns 200, and use 404.html as the catch-all (e.g. /asset/<coin>,
+# /demo/tx/<id>), which loads the same app and lets the router read the URL.
+for route in markets alerts settings lot alert csv \
+  demo demo/activity demo/cash demo/business demo/settings demo/trade demo/send demo/receive \
+  demo/scan demo/cash-transfer demo/pay-merchant \
+  demo/coin/NVA demo/coin/LMN demo/coin/ORB demo/coin/EMB demo/coin/PUSD \
+  asset/bitcoin asset/ethereum asset/solana asset/chainlink asset/usd-coin asset/dogecoin asset/cardano asset/avalanche-2; do
   mkdir -p "dist/$route"
   cp dist/index.html "dist/$route/index.html"
 done

@@ -6,7 +6,7 @@ import { Btn, ScreenHeader } from '@/components/ui'
 import { validateAddress } from '@/lib/crypto'
 import { setScannedAddress } from '@/features/ui/uiSlice'
 import { useAppDispatch } from '@/store/hooks'
-import { C, R, S, T } from '@/theme'
+import { C, DEMO_ACCENT, R, S, T } from '@/theme'
 
 /** Scan a pk1… address with the camera (native only). Accepts "pocket:pk1…" too. */
 export default function Scan() {
@@ -72,6 +72,6 @@ export default function Scan() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.app },
   center: { flex: 1, justifyContent: 'center', padding: S.xl, gap: S.md },
-  frame: { position: 'absolute', alignSelf: 'center', top: '22%', width: 240, height: 240, borderWidth: 3, borderColor: C.accentHi, borderRadius: R.xl },
+  frame: { position: 'absolute', alignSelf: 'center', top: '22%', width: 240, height: 240, borderWidth: 3, borderColor: DEMO_ACCENT.accentHi, borderRadius: R.xl },
   hint: { position: 'absolute', bottom: S.xxl, left: S.lg, right: S.lg, backgroundColor: 'rgba(7,6,26,0.8)', borderRadius: R.md, padding: S.md },
 })

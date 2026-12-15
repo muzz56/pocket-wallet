@@ -1,22 +1,22 @@
 import { Platform, type TextStyle } from 'react-native'
 
-/** Dark indigo palette shared by the wallet and the dashboard. */
+/** Dark slate palette. The tracker uses the cyan accent; the demo swaps in indigo through AccentProvider. */
 export const C = {
-  bg: '#07061a',
-  app: '#100e2b',
-  surface: '#16143a',
-  surface2: '#211e4f',
-  surface3: '#2e2a66',
+  bg: '#0a0e17',
+  app: '#0e1420',
+  surface: '#141c2b',
+  surface2: '#1c2638',
+  surface3: '#2a3650',
   line: 'rgba(255,255,255,0.08)',
   lineStrong: 'rgba(255,255,255,0.14)',
   text: '#f1f5f9',
   textDim: '#cbd5e1',
-  muted: '#a5a3d1',
-  subtle: '#8986bd',
-  accent: '#6366f1',
-  accentHi: '#818cf8',
-  accentSoft: 'rgba(99,102,241,0.18)',
-  accentText: '#c7d2fe',
+  muted: '#9fb0c8',
+  subtle: '#8394ad',
+  accent: '#0e7490',
+  accentHi: '#22d3ee',
+  accentSoft: 'rgba(34,211,238,0.14)',
+  accentText: '#a5f3fc',
   up: '#34d399',
   upSoft: 'rgba(52,211,153,0.14)',
   down: '#fb7185',
@@ -46,3 +46,14 @@ export const tabular: TextStyle = { fontVariant: ['tabular-nums'] }
 
 /** The web has no native animation driver; asking for it only logs a warning. */
 export const NATIVE_DRIVER = Platform.OS !== 'web'
+
+export interface Accent {
+  accent: string
+  accentHi: string
+  accentSoft: string
+  accentText: string
+}
+
+export const TRACKER_ACCENT: Accent = { accent: C.accent, accentHi: C.accentHi, accentSoft: C.accentSoft, accentText: C.accentText }
+/** The demo keeps its own indigo identity so it never looks like the real tracker. */
+export const DEMO_ACCENT: Accent = { accent: '#6366f1', accentHi: '#818cf8', accentSoft: 'rgba(99,102,241,0.18)', accentText: '#c7d2fe' }

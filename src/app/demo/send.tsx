@@ -14,7 +14,7 @@ import type { ApiError, AssetSymbol, FeeTier } from '@/mock/types'
 import { setScannedAddress } from '@/features/ui/uiSlice'
 import { useGetAddressBookQuery, useGetHoldingsQuery, useSendCryptoMutation } from '@/services/api'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { C, mono, R, S, T, tabular } from '@/theme'
+import { C, DEMO_ACCENT, mono, R, S, T, tabular } from '@/theme'
 
 type Step = 'to' | 'amount' | 'review' | 'auth'
 
@@ -82,7 +82,7 @@ export default function Send() {
     setStep('review')
     try {
       const tx = await sendCrypto({ asset, to: trimmed, amount: value, feeTier: tier, label, fee, usdValue: value * price }).unwrap()
-      router.replace(`/tx/${tx.id}`)
+      router.replace(`/demo/tx/${tx.id}`)
     } catch (e) {
       setError((e as ApiError).message ?? 'Send failed')
     }
@@ -155,7 +155,7 @@ export default function Send() {
               ) : null}
               <Row style={{ marginTop: S.sm }}>
                 <Btn small variant="secondary" icon="paste" label="Paste" onPress={paste} />
-                {Platform.OS !== 'web' && <Btn small variant="secondary" icon="camera" label="Scan QR" onPress={() => router.push('/scan')} />}
+                {Platform.OS !== 'web' && <Btn small variant="secondary" icon="camera" label="Scan QR" onPress={() => router.push('/demo/scan')} />}
               </Row>
               {Platform.OS === 'web' && <Text style={[T.tiny, { marginTop: 6 }]}>On a phone you can scan a QR code instead.</Text>}
             </View>
@@ -172,7 +172,7 @@ export default function Send() {
                   accessibilityLabel={`Use ${b.label}`}
                   style={styles.bookRow}
                 >
-                  <Icon name="wallet" size={18} color={C.accentText} />
+                  <Icon name="wallet" size={18} color={DEMO_ACCENT.accentText} />
                   <View style={{ flex: 1 }}>
                     <Text style={T.body}>{b.label}</Text>
                     <Text style={[T.tiny, { fontFamily: mono }]}>{shortAddress(b.address)}</Text>
@@ -216,7 +216,7 @@ export default function Send() {
                       accessibilityRole="radio"
                       accessibilityState={{ checked: on }}
                       accessibilityLabel={`${t.label} fee, ${formatAsset(f, asset)}, ${t.eta.replace('~', 'about ')}`}
-                      style={[styles.tier, on && { borderColor: C.accentHi, backgroundColor: C.accentSoft }]}
+                      style={[styles.tier, on && { borderColor: DEMO_ACCENT.accentHi, backgroundColor: DEMO_ACCENT.accentSoft }]}
                     >
                       <Text style={[T.body, { fontWeight: '700' }]}>{t.label}</Text>
                       <Text style={[T.tiny, tabular]}>{formatUsd(f * price)}</Text>
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   bookRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10 },
   amount: { color: C.text, fontSize: 38, fontWeight: '700', letterSpacing: -0.5 },
   max: { marginTop: S.sm, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.pill, paddingHorizontal: 12, paddingVertical: 4 },
-  maxText: { color: C.accentText, fontSize: 12, fontWeight: '700' },
+  maxText: { color: DEMO_ACCENT.accentText, fontSize: 12, fontWeight: '700' },
   tier: { flex: 1, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.md, padding: S.md, gap: 2 },
   mono: { color: C.textDim, fontFamily: mono, fontSize: 13, lineHeight: 20 },
   error: { backgroundColor: C.downSoft, borderRadius: R.md, padding: S.md },

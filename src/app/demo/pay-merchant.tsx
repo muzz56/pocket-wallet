@@ -115,7 +115,7 @@ export default function PayMerchant() {
               {wide ? 'Look right: it just landed in the café’s live feed, tagged “Wallet”.' : 'Open the Business tab to see it land in the café’s live feed.'}
             </Text>
             <Btn label="Done" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />
-            {!wide && <Btn label="Open Business" variant="ghost" onPress={() => router.replace('/business')} style={{ alignSelf: 'stretch' }} />}
+            {!wide && <Btn label="Open Business" variant="ghost" onPress={() => router.replace('/demo/business')} style={{ alignSelf: 'stretch' }} />}
           </View>
         )}
       </ScrollView>

@@ -22,9 +22,9 @@ export default function Cash() {
       </Text>
       <FlipCard balance={wallet ? (hide ? '••••' : formatMoney(wallet.balance)) : '—'} card={wallet?.card} />
       <Row style={{ justifyContent: 'space-between' }}>
-        <ActionTile icon="send" label="Send" onPress={() => router.push('/cash-transfer?mode=send')} />
-        <ActionTile icon="request" label="Request" onPress={() => router.push('/cash-transfer?mode=request')} />
-        <ActionTile icon="qr" label="Pay café" onPress={() => router.push('/pay-merchant')} />
+        <ActionTile icon="send" label="Send" onPress={() => router.push('/demo/cash-transfer?mode=send')} />
+        <ActionTile icon="request" label="Request" onPress={() => router.push('/demo/cash-transfer?mode=request')} />
+        <ActionTile icon="qr" label="Pay café" onPress={() => router.push('/demo/pay-merchant')} />
         <ActionTile icon="plus" label="Add $100" busy={topping} onPress={() => topUp({ amount: 10_000 })} />
       </Row>
       <Card title="Recent">

@@ -43,16 +43,18 @@ export interface AreaChartProps {
   axisFormat?: (v: number) => string
   accessibilityLabel: string
   onScrub?: (i: number | null) => void
+  /** With axes, start the y axis at zero (totals). Off for prices, where the range matters. */
+  zeroBase?: boolean
 }
 
 /**
  * Hand-rolled SVG area chart. Drag (or hover on the web) to scrub: a crosshair
  * and tooltip follow the nearest point.
  */
-export function AreaChart({ values, height = 200, color = C.accentHi, label, format, axes = false, xTick, axisFormat, accessibilityLabel, onScrub }: AreaChartProps) {
+export function AreaChart({ values, height = 200, color = C.accentHi, label, format, axes = false, xTick, axisFormat, accessibilityLabel, onScrub, zeroBase = true }: AreaChartProps) {
   const [width, setWidth] = useState(0)
   const [active, setActive] = useState<number | null>(null)
-  const padL = axes ? 52 : 0
+  const padL = axes ? 64 : 0
   const padB = axes ? 22 : 0
   const padT = 10
   const plotW = Math.max(0, width - padL - 4)
@@ -62,9 +64,9 @@ export function AreaChart({ values, height = 200, color = C.accentHi, label, for
     if (values.length < 2 || plotW <= 0) return null
     let min = Math.min(...values)
     let max = Math.max(...values)
-    if (axes) min = Math.min(0, min)
+    if (axes && zeroBase) min = Math.min(0, min)
     if (max === min) max = min + 1
-    const pad = axes ? 0 : (max - min) * 0.08
+    const pad = axes && zeroBase ? 0 : (max - min) * 0.08
     min -= pad
     max += pad
     const x = (i: number) => padL + (i / (values.length - 1)) * plotW
@@ -74,7 +76,7 @@ export function AreaChart({ values, height = 200, color = C.accentHi, label, for
     const area = `${line}L${x(values.length - 1).toFixed(1)} ${padT + plotH}L${padL} ${padT + plotH}Z`
     const ticks = axes ? [min, (min + max) / 2, max] : []
     return { x, y, line, area, ticks, min, max }
-  }, [values, plotW, plotH, padL, axes])
+  }, [values, plotW, plotH, padL, axes, zeroBase])
 
   const pick = (locX: number) => {
     if (!geom || values.length < 2) return
@@ -136,7 +138,7 @@ export function AreaChart({ values, height = 200, color = C.accentHi, label, for
             </G>
           ))}
           {axes && xTick
-            ? [0, 0.25, 0.5, 0.75, 1].map((f) => {
+            ? (width < 520 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) => {
                 const i = Math.round(f * (values.length - 1))
                 return (
                   <SvgText key={f} x={geom.x(i)} y={height - 6} fill={C.muted} fontSize={11} fontFamily={SVG_FONT} textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}>

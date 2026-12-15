@@ -1,38 +1,58 @@
-# Pocket: crypto wallet + business dashboard
+# Pocket: a private crypto portfolio tracker
 
-**Live demo: https://muzz56.github.io/pocket-wallet/**
+**Live app: https://muzz56.github.io/pocket-wallet/**
 
-A React Native (Expo) crypto wallet that runs on iOS, Android and the web from one codebase, plus the business dashboard of the café it pays. On a wide screen the wallet sits in a phone frame beside the dashboard, both on one Redux store: pay the café from the wallet and the payment lands in its live feed straight away.
+Pocket tracks the crypto you own with live market prices. Add your purchases and see what they're worth now, your profit or loss, how your money is spread across coins, and how the total has moved over time. It's one React Native (Expo) codebase that runs on iOS, Android and the web.
 
-> **Demo, simulated prices, no real trading or funds.** The coins (Nova, Lumen, Orbit, Ember and the pUSD stablecoin), prices, addresses, people and businesses are all fictional. No price APIs, wallets, chains or backend are involved.
+- **Your data stays on this device.** No account, no server: holdings, watchlist and alerts are saved in the browser (or the app's storage on a phone). Export them to CSV any time.
+- **Not financial advice.** Tracking only; no trading, wallets or funds.
+- Market data **[powered by CoinGecko](https://www.coingecko.com/en/api)**.
 
-![Pocket on the web: the wallet in a phone frame next to the café dashboard](docs/screenshot-desktop.png)
+![Pocket on the web: portfolio total, performance chart, allocation donut and holdings](docs/tracker-desktop.png)
 
-<img src="docs/screenshot-mobile.png" alt="Pocket wallet home screen on a phone-sized screen" width="300" />
+<img src="docs/tracker-mobile.png" alt="Pocket portfolio screen on a phone-sized screen" width="300" />
 
-## What you can do
+New here? Press **Try with sample portfolio** on the first screen: real coins with made-up purchases, which you can delete in Settings.
 
-**Crypto wallet**
-- **Portfolio** total with its 24h change, a coin list with live 1D sparklines, and an allocation donut.
-- **Coin detail**: a price chart with 1D / 1W / 1M / 1Y ranges that you can drag (or hover) to scrub. It's driven by a seeded random-walk price feed that ticks every 2 seconds.
-- **Buy, sell and swap**: an amount keypad (your keyboard works too on the web), a quote with fee, slippage tolerance and minimum received, and a **15 second quote expiry** with a refresh. Confirm, then watch the trade go from pending to confirmed as block confirmations count up.
-- **Receive**: your address as a QR code, with copy and share. You can also simulate an incoming payment.
-- **Send**: paste an address, scan one (camera on a phone, paste on the web) or pick one from the address book. The address checksum is validated as you type. Then pick an amount, choose a slow, normal or fast network fee, review, and confirm with your **PIN or biometrics**.
-- **Activity**: transaction history with type, status (pending, confirmed, failed) and coin filters, plus a detail page for each transaction.
-- **App lock**: a 6-digit PIN on first launch, stored as a salted hash (SecureStore on a phone). Optional Face ID / Touch ID / fingerprint unlock through `expo-local-authentication`. The app locks again when it goes to the background or the page reloads.
-- **Price alerts**: per-coin toggles that toast when a coin moves 2%.
+## What it does
 
-**Cash (fiat)**
-- A flip card for the balance and the virtual card, send and request money to contacts, and add demo funds.
-- **Pay café**: a simulated scan of the café's counter code, pick an order, pay. The payment shows up on the dashboard, tagged "Wallet".
+**Portfolio**
+- Total value, 24h change, total profit/loss in money and percent, and cost basis (fees included).
+- **Performance over time** (1D / 1W / 1M / 1Y): the value of the lots you held at each point, priced from CoinGecko's history.
+- **Allocation** donut with colour-blind-checked colours that stay with each coin.
+- Holdings with a 7-day sparkline, value and return.
 
-**Business dashboard (Marigold Coffee Co.)**
-- KPIs, a 7/14/30-day net revenue chart with a table view, and a live activity feed.
-- Simulated walk-in customers keep the feed moving.
-- Payments with **refunds** (refunding a wallet payment credits the wallet) and payouts with **instant payout**.
-- On the web it sits next to the phone. On a phone, and on narrow web screens, it's the **Business** tab.
+**Holdings**
+- Search any coin CoinGecko lists, then add the amount, buy price, date and an optional fee and note.
+- **Several lots per coin**, each kept in the currency you paid in (USD, CAD or EUR) and converted for display.
+- **CSV import and export.** Exports one row per lot. Imports Pocket's own files or any CSV with the same columns, with a preview, per-line errors, and symbol lookup when a row has no CoinGecko id.
 
-**Demo controls**: hide balances, a **flaky network** mode that fails some writes so you can watch optimistic updates roll back, simulated customers on/off, and reset demo.
+**Coins and markets**
+- Coin detail: a price chart (1D / 1W / 1M / 1Y) you can drag or hover to read, market cap, volume, 24h range, all-time high, plus your position and lots.
+- **Watchlist** and a **Top 50** by market cap.
+
+**Price alerts**
+- Above or below a target, in your display currency. Alerts are checked when prices refresh (about every 2 minutes) while Pocket is open, and straight away when you create one. Each fires once and can be re-armed.
+- In-app toasts, plus **browser notifications** on the web or **local notifications** on a phone through `expo-notifications`.
+
+**Settings**
+- Display currency: **USD / CAD / EUR**.
+- **Privacy mode** hides balances and amounts (prices stay visible).
+- An optional free CoinGecko Demo API key for faster refreshes, stored only on the device.
+
+## Live prices, caching and rate limits
+
+Pocket calls CoinGecko's **free public API with no key**, straight from the browser (it allows CORS). That API is shared by everyone, limited to a few calls a minute per IP, and meant for light use, so Pocket is careful with it:
+
+- **One request covers all your coins.** Prices for every holding, watchlist coin and alert come from a single `/coins/markets` call, refreshed every 2 minutes, only while the app is visible. The 1D and 1W performance charts reuse the 7-day sparklines from that call.
+- **Everything is cached**, in memory and on the device, for at most 24 hours: prices for a minute, charts for 5 minutes to 12 hours depending on range, exchange rates for 6 hours, and searches for a day. Search waits until you stop typing.
+- **A request queue with a token bucket** paces calls (a short burst, then about one every 15 seconds), and identical requests in flight are shared.
+- **Backoff:** on a rate limit (HTTP 429), Pocket waits 60 seconds, doubling up to 10 minutes, and honours `Retry-After`. Queries retry by themselves once the wait is over. In a browser CoinGecko's 429 has no CORS header, so it shows up as a network error. When the browser reports it's online, Pocket treats that as a rate limit, not as being offline.
+- **Offline or limited:** cached data stays on screen with a banner saying how old it is and when Pocket will retry. Every screen shows when prices were last updated.
+
+With your own free [CoinGecko Demo key](https://www.coingecko.com/en/api/pricing) (Settings → CoinGecko API), the queue allows more calls. Pocket has no keys of its own and no backend.
+
+Market data is provided by CoinGecko and remains its property. Pocket isn't affiliated with or endorsed by CoinGecko. Prices can be delayed or wrong, and crypto is volatile.
 
 ## Run it on your phone with Expo Go
 
@@ -41,23 +61,32 @@ npm install
 npx expo start
 ```
 
-Scan the QR code from the terminal with the **Expo Go** app (SDK 58) on iOS or Android. The camera scanner and biometric unlock only work on a device. Expo Go can't use Face ID, so on Face ID iPhones you unlock with the PIN (Touch ID and Android fingerprint work).
-
-Press `w` in the same terminal to open the web version. Node 20.19+ is required (`.nvmrc` pins 22).
+Scan the QR code from the terminal with the **Expo Go** app (SDK 58) on iOS or Android. Press `w` in the same terminal to open the web version. Node 20.19+ is required (`.nvmrc` pins 22).
 
 ## Stack
 
 - **Expo SDK 58**, **React Native 0.88**, **React 19**, **TypeScript**
-- **Expo Router** (file-based routes, custom headless tab bar) with `react-native-web` for the browser build
+- **Expo Router** (file-based routes, headless tabs: a bottom bar on phones and a sidebar on wide screens) with `react-native-web` for the browser build
 - **Redux Toolkit**
-  - Slices: `market` (live prices, chart history, alerts), `security` (lock state), `activity` (filters), `transfer` (fiat send flow), `ui`
-  - **RTK Query** on a **mock `baseQuery`** with latency and optional failures, talking to an in-app "server" (`src/mock/`) that simulates quotes, block confirmations and the café
-  - **Optimistic updates** (`onQueryStarted` + `updateQueryData`, undone on failure) for crypto sends, cash sends and refunds
-  - Listener middleware for toasts and price alerts; tag invalidation keeps the wallet and dashboard in sync
-- **Expo modules**: `expo-camera` (QR scanning), `expo-local-authentication` (biometrics), `expo-secure-store` (PIN hash), `expo-crypto` (SHA-256), `expo-clipboard`, `expo-haptics`
-- **react-native-svg** for hand-rolled charts (area chart with scrubbing, sparklines, donut, with colour-blind-checked coin colours) and `react-native-qrcode-svg` for the receive code
-- **AsyncStorage** persistence (localStorage on the web, with cross-tab sync)
+  - `portfolio` slice (lots, watchlist, alerts, preferences), saved to AsyncStorage (localStorage on the web)
+  - **RTK Query** on a custom `baseQuery` over a small CoinGecko client (`src/tracker/cg.ts`): queue, token bucket, cache, backoff and stale fallback
+  - Listener middleware checks price alerts whenever prices arrive and keeps coin names and logos current
+- **react-native-svg** for hand-rolled charts: an area chart with scrubbing and axes, sparklines and a donut
+- **Expo modules**: `expo-notifications`, `expo-document-picker` (CSV import), plus the demo's camera, biometrics, secure store and haptics
 - Static web export hosted on **GitHub Pages**
+
+## Demo: wallet & merchant
+
+A separate section of the app (the amber **Demo** button) holds a **simulated** crypto wallet and the dashboard of the café it pays. It's a skills showcase, and **everything in it is fictional**: the coins (Nova, Lumen, Orbit, Ember and the pUSD stablecoin), prices, money, addresses, people and businesses. It has its own indigo look, an amber "DEMO" banner, and an Exit button, so its pretend balances can't be mistaken for your real portfolio. Nothing there touches your tracker data.
+
+![The demo on the web: the wallet in a phone frame next to the café dashboard](docs/demo-desktop.png)
+
+- **Wallet**: a portfolio driven by a seeded random-walk price feed, buy/sell/swap with a 15-second quote expiry, send with address checksum validation, network fee choice and PIN or biometric confirmation, receive with a QR code, activity history, and an app lock (salted PIN hash in SecureStore, optional Face ID / fingerprint).
+- **Cash**: a flip card, send and request money, and **Pay café**: the payment lands in the café's live feed.
+- **Business dashboard (Marigold Coffee Co.)**: KPIs, a revenue chart with a table view, a live feed of simulated customers, refunds and instant payouts.
+- **Under the hood**: RTK Query on a mock `baseQuery` with latency and optional failures, talking to an in-app "server" (`src/mock/`). Optimistic updates roll back when the "flaky network" toggle fails a write.
+
+Modelled on the crypto wallet I built at Fintelics. Coins, prices and data in the demo are fictional.
 
 ## Deploy
 
@@ -73,20 +102,18 @@ GitHub Pages serves the `gh-pages` branch, which holds only the built site. Ther
 
 ```
 src/
-  app/          Expo Router routes: (tabs)/ home, activity, cash, business, settings;
-                coin/[symbol], trade, send, scan, receive, tx/[id], cash-transfer, pay-merchant
-  components/   UI kit, charts, keypad, PIN pad, lock screen, desktop shell, icons
-  features/     market, security, activity, wallet (transfer), ui slices; business dashboard
-  services/     RTK Query API + mock baseQuery
-  mock/         seeded data, price feed, in-app server (fiat + crypto routes)
-  lib/          money and crypto formatting, address checksum, secure storage
+  app/          Expo Router routes
+    (tracker)/  Portfolio, Markets, Alerts, Settings tabs
+    asset/[id]  coin detail · lot (add/edit) · alert (new) · csv (import/export)
+    demo/       the simulated wallet & merchant: (tabs)/, coin/, trade, send, scan, receive, tx/, ...
+  tracker/      CoinGecko client + RTK Query API, portfolio slice, P/L maths, CSV, notifications, UI
+  components/   shared UI kit, charts, icons; demo keypad, PIN pad, lock screen, desktop shell
+  features/     demo slices (market, security, activity, wallet, ui) and business dashboard
+  services/     demo RTK Query API + mock baseQuery
+  mock/         demo seeded data, price feed, in-app server
   store/        store setup, listeners, boot, hooks
 ```
 
-## About
-
-Modelled on the crypto wallet I built at Fintelics. Coins, prices and data here are fictional.
-
 ---
 
-Fictional data. Built with AI-assisted engineering (Claude Code).
+Prices are real (from CoinGecko); everything in the demo section is fictional. Built with AI-assisted engineering (Claude Code).

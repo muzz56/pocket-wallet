@@ -15,6 +15,14 @@ import marketReducer, { alertsLoaded, marketReady, rearmAlert, ticked } from '@/
 import securityReducer, { lock, needsSetup, securityLoaded } from '@/features/security/securitySlice'
 import uiReducer, { prefsLoaded, pushToast, resetUi, selectPrefs, UI_STORAGE_KEY } from '@/features/ui/uiSlice'
 import transferReducer, { resetTransfer } from '@/features/wallet/transferSlice'
+import { configureCg, pruneCache } from '@/tracker/cg'
+import { cgApi } from '@/tracker/cgApi'
+import { convert, FALLBACK_FX } from '@/tracker/calc'
+import { money } from '@/tracker/format'
+import netReducer, { netEvent } from '@/tracker/netSlice'
+import { notify } from '@/tracker/notify'
+import portfolioReducer, { addAlert, alertTriggered, coinRefsSeen, portfolioLoaded, rearmAlert as rearmTrackerAlert, trackedIds, TRACKER_STORAGE_KEY } from '@/tracker/portfolioSlice'
+import type { CoinRef } from '@/tracker/types'
 
 const rootReducer = combineReducers({
   ui: uiReducer,
@@ -23,6 +31,9 @@ const rootReducer = combineReducers({
   activity: activityReducer,
   transfer: transferReducer,
   [api.reducerPath]: api.reducer,
+  portfolio: portfolioReducer,
+  net: netReducer,
+  [cgApi.reducerPath]: cgApi.reducer,
 })
 
 /* ------------------------------------------------ side effects as listeners */
@@ -95,7 +106,7 @@ listener.startListening({
   actionCreator: ticked,
   effect: (_action, { getState, dispatch }) => {
     const state = getState() as RootState
-    if (!state.ui.priceAlerts) return
+    if (!state.ui.priceAlerts || !state.ui.demoActive) return
     for (const c of COINS) {
       const ref = state.market.alertRef[c.symbol]
       if (!state.market.alerts[c.symbol] || !ref) continue
@@ -108,12 +119,59 @@ listener.startListening({
   },
 })
 
+/* ------------------------------------------------------------ real tracker */
+
+/** Live prices arrived: refresh coin names/logos and fire any price alert that crossed. */
+listener.startListening({
+  matcher: isAnyOf(cgApi.endpoints.markets.matchFulfilled, cgApi.endpoints.topMarkets.matchFulfilled),
+  effect: (action, { getState, dispatch }) => {
+    const state = getState() as RootState
+    const rows = ((action as unknown as { payload: unknown }).payload as { data: import('@/tracker/types').Market[]; stale: boolean }).data
+    const byId = new Map(rows.map((m) => [m.id, m]))
+    const known: CoinRef[] = [...state.portfolio.lots.map((l) => l.coin), ...state.portfolio.watchlist, ...state.portfolio.alerts.map((a) => a.coin)]
+    const changed = new Map<string, CoinRef>()
+    for (const r of known) {
+      const m = byId.get(r.id)
+      if (m && (r.image !== m.image || r.name !== m.name || r.symbol !== m.symbol)) changed.set(m.id, { id: m.id, symbol: m.symbol, name: m.name, image: m.image })
+    }
+    if (changed.size) dispatch(coinRefsSeen([...changed.values()]))
+
+    fireAlerts(state, byId, dispatch)
+  },
+})
+
+/** A new or re-armed alert is checked straight away against the prices already loaded. */
+listener.startListening({
+  matcher: isAnyOf(addAlert, rearmTrackerAlert),
+  effect: (_action, { getState, dispatch }) => {
+    const state = getState() as RootState
+    const rows = cgApi.endpoints.markets.select(trackedIds(state.portfolio))(state).data?.data
+    if (rows) fireAlerts(state, new Map(rows.map((m) => [m.id, m])), dispatch)
+  },
+})
+
+function fireAlerts(state: RootState, byId: Map<string, import('@/tracker/types').Market>, dispatch: (a: unknown) => unknown) {
+  const fx = cgApi.endpoints.fx.select()(state).data ?? FALLBACK_FX
+  for (const a of state.portfolio.alerts) {
+    if (a.triggeredAt) continue
+    const m = byId.get(a.coin.id)
+    if (!m) continue
+    const price = convert(m.current_price, 'usd', a.currency, fx)
+    const hit = a.direction === 'above' ? price >= a.target : price <= a.target
+    if (!hit) continue
+    dispatch(alertTriggered(a.id))
+    const text = `${m.name} is ${a.direction} ${money(a.target, a.currency, { price: true })}: now ${money(price, a.currency, { price: true })}`
+    dispatch(pushToast({ tone: 'info', text: `Price alert · ${text}` }))
+    if (state.portfolio.prefs.notifications) notify('Pocket price alert', text)
+  }
+}
+
 /* -------------------------------------------------------------------- store */
 
 export const store = configureStore({
   reducer: rootReducer,
   middleware: (getDefault) =>
-    getDefault({ serializableCheck: { warnAfter: 128 }, immutableCheck: { warnAfter: 128 } }).prepend(listener.middleware).concat(api.middleware),
+    getDefault({ serializableCheck: { warnAfter: 128 }, immutableCheck: { warnAfter: 128 } }).prepend(listener.middleware).concat(api.middleware, cgApi.middleware),
 })
 
 setupListeners(store.dispatch)
@@ -124,7 +182,7 @@ export type AppDispatch = typeof store.dispatch
 // The mock server says which tags changed; RTK Query refetches what is on screen.
 subscribe((tags, notice) => {
   store.dispatch(api.util.invalidateTags(tags))
-  if (notice) store.dispatch(pushToast(notice))
+  if (notice && store.getState().ui.demoActive) store.dispatch(pushToast(notice))
 })
 
 /* --------------------------------------------------------------------- boot */
@@ -140,8 +198,45 @@ function startTicker() {
   }, TICK_MS)
 }
 
-/** Load saved state, prefs and lock status, then start the live feeds. Safe to call twice. */
-export function bootStore() {
+/* --------------------------------------------------------------- tracker boot */
+
+configureCg({
+  onNet: (e) => store.dispatch(netEvent(e)),
+  getKey: () => store.getState().portfolio.prefs.apiKey,
+})
+
+let appBooted: Promise<void> | null = null
+
+/** Load the tracker's on-device data. The demo boots separately, only when opened. */
+export function bootApp() {
+  appBooted ??= (async () => {
+    pruneCache()
+    let saved = null
+    try {
+      const raw = await AsyncStorage.getItem(TRACKER_STORAGE_KEY)
+      saved = raw ? JSON.parse(raw) : null
+    } catch {
+      saved = null
+    }
+    store.dispatch(portfolioLoaded(saved))
+    let last = ''
+    let timer: ReturnType<typeof setTimeout> | null = null
+    store.subscribe(() => {
+      const { loaded: _loaded, ...p } = store.getState().portfolio
+      const next = JSON.stringify(p)
+      if (next === last) return
+      last = next
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => AsyncStorage.setItem(TRACKER_STORAGE_KEY, next).catch(() => undefined), 250)
+    })
+  })()
+  return appBooted
+}
+
+/* ------------------------------------------------------------------ demo boot */
+
+/** Load the demo's saved state, prefs and lock status, then start its simulated feeds. Safe to call twice. */
+export function bootDemo() {
   booted ??= (async () => {
     const [prefsRaw, alertsRaw] = await Promise.all([AsyncStorage.getItem(UI_STORAGE_KEY), AsyncStorage.getItem(ALERTS_KEY), hydrateDb()])
     try {
@@ -158,7 +253,7 @@ export function bootStore() {
     const [pin, bioAvail, bioPref] = await Promise.all([hasPin(), biometricsAvailable(), getBiometricsPref()])
     store.dispatch(securityLoaded({ hasPin: pin, biometricsAvailable: bioAvail, biometricsEnabled: bioPref }))
     startTicker()
-    startCustomerSimulation(() => store.getState().ui.liveCustomers)
+    startCustomerSimulation(() => store.getState().ui.liveCustomers && store.getState().ui.demoActive)
     persistPrefs()
   })()
   return booted

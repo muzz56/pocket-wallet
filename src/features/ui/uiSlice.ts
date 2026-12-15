@@ -14,6 +14,8 @@ export interface UiPrefs {
 }
 
 export interface UiState extends UiPrefs {
+  /** True while the wallet demo is on screen; demo toasts and alerts only show then. */
+  demoActive: boolean
   toasts: Toast[]
   /** Address picked up by the camera scanner, read by the send screen. */
   scannedAddress: string | null
@@ -31,7 +33,7 @@ let toastId = 0
 
 const uiSlice = createSlice({
   name: 'ui',
-  initialState: (): UiState => ({ ...defaultPrefs, toasts: [], scannedAddress: null }),
+  initialState: (): UiState => ({ ...defaultPrefs, toasts: [], scannedAddress: null, demoActive: false }),
   reducers: {
     prefsLoaded(state, action: PayloadAction<Partial<UiPrefs>>) {
       Object.assign(state, action.payload)
@@ -62,8 +64,11 @@ const uiSlice = createSlice({
     dismissToast(state, action: PayloadAction<number>) {
       state.toasts = state.toasts.filter((t) => t.id !== action.payload)
     },
-    resetUi() {
-      return { ...defaultPrefs, toasts: [], scannedAddress: null }
+    setDemoActive(state, action: PayloadAction<boolean>) {
+      state.demoActive = action.payload
+    },
+    resetUi(state) {
+      return { ...defaultPrefs, toasts: [], scannedAddress: null, demoActive: state.demoActive }
     },
   },
 })
@@ -77,6 +82,7 @@ export const {
   setScannedAddress,
   pushToast,
   dismissToast,
+  setDemoActive,
   resetUi,
 } = uiSlice.actions
 export default uiSlice.reducer

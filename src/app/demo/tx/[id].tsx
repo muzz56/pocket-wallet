@@ -32,7 +32,7 @@ export default function TxDetail() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.app }}>
-      <ScreenHeader title={txTitle(tx)} onBack={() => router.replace('/')} />
+      <ScreenHeader title={txTitle(tx)} onBack={() => router.replace('/demo')} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: S.lg, paddingBottom: S.xl, gap: S.lg }}>
         <View style={{ alignItems: 'center', gap: S.sm, paddingVertical: S.md }}>
           <View style={[styles.badge, { borderColor: tone, backgroundColor: tone + '22' }]}>
@@ -100,7 +100,7 @@ export default function TxDetail() {
             style={{ alignSelf: 'flex-start' }}
           />
         </Card>
-        <Btn label="Done" onPress={() => router.replace('/')} />
+        <Btn label="Done" onPress={() => router.replace('/demo')} />
       </ScrollView>
     </View>
   )

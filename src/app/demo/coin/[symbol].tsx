@@ -89,11 +89,11 @@ export default function CoinDetail() {
           <Text style={[T.h1, tabular]}>{formatAsset(amount, symbol)}</Text>
           <Text style={[T.small, tabular]}>≈ {formatUsd(amount * price)}</Text>
           <Row style={{ justifyContent: 'space-between', marginTop: S.lg }}>
-            <ActionTile icon="buy" label="Buy" onPress={() => router.push(`/trade?mode=buy&asset=${symbol}`)} />
-            <ActionTile icon="sell" label="Sell" onPress={() => router.push(`/trade?mode=sell&asset=${symbol}`)} />
-            <ActionTile icon="swap" label="Swap" onPress={() => router.push(`/trade?mode=swap&asset=${symbol}`)} />
-            <ActionTile icon="send" label="Send" onPress={() => router.push(`/send?asset=${symbol}`)} />
-            <ActionTile icon="request" label="Receive" onPress={() => router.push(`/receive?asset=${symbol}`)} />
+            <ActionTile icon="buy" label="Buy" onPress={() => router.push(`/demo/trade?mode=buy&asset=${symbol}`)} />
+            <ActionTile icon="sell" label="Sell" onPress={() => router.push(`/demo/trade?mode=sell&asset=${symbol}`)} />
+            <ActionTile icon="swap" label="Swap" onPress={() => router.push(`/demo/trade?mode=swap&asset=${symbol}`)} />
+            <ActionTile icon="send" label="Send" onPress={() => router.push(`/demo/send?asset=${symbol}`)} />
+            <ActionTile icon="request" label="Receive" onPress={() => router.push(`/demo/receive?asset=${symbol}`)} />
           </Row>
         </Card>
 

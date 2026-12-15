@@ -7,34 +7,34 @@
     "icon": "./assets/images/icon.png",
     "scheme": "pocketwallet",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#07061a",
+    "backgroundColor": "#0a0e17",
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Unlock the Pocket demo with Face ID."
+        "NSFaceIDUsageDescription": "Unlock the wallet demo with Face ID."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#4f46e5",
+        "backgroundColor": "#0e7490",
         "foregroundImage": "./assets/images/adaptive-icon.png"
       }
     },
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "Pocket · Crypto wallet + Business demo",
+      "name": "Pocket · Private crypto portfolio tracker",
       "shortName": "Pocket",
-      "themeColor": "#0b0a1f",
-      "backgroundColor": "#07061a",
-      "description": "Pocket: a simulated crypto wallet and a café merchant dashboard sharing one Redux store. Demo, fictional coins, no real funds."
+      "themeColor": "#0e1420",
+      "backgroundColor": "#0a0e17",
+      "description": "Pocket: a private crypto portfolio tracker with live CoinGecko prices. Data stays on your device. Plus a separate simulated wallet & merchant demo."
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#07061a",
+          "backgroundColor": "#0a0e17",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96
         }
@@ -52,11 +52,18 @@
         {
           "faceIDPermission": "Unlock the Pocket demo with Face ID."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0e7490"
+        }
       ]
     ],
     "experiments": {
       "baseUrl": "/pocket-wallet",
       "typedRoutes": false
-    }
+    },
+    "description": "A private crypto portfolio tracker with live CoinGecko prices, plus a simulated wallet and merchant demo."
   }
 }

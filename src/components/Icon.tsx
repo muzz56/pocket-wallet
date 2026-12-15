@@ -40,6 +40,13 @@ const paths = {
   fingerprint: 'M12 11v3a8 8 0 0 1-2 5M8 7.5A5 5 0 0 1 17 10v2M7 12a5 5 0 0 1 .3-1.7M14.8 14.5A12 12 0 0 1 13 20M4 12a8 8 0 0 1 14.6-4.6M20 12v.5',
   alert: 'M12 3l10 18H2zM12 10v4M12 17.5v.01',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  star: 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  key: 'M14.5 10a4.5 4.5 0 1 0-4.2 4.5L12 16.2V18h2v2h3v-3l-4-4M7.5 9.5h.01',
+  chart: 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
 } as const
 
 /** Hide decorative SVG from assistive tech. react-native-svg passes props straight to the DOM on the web, so use aria-hidden there. */
@@ -49,10 +56,10 @@ export const svgHidden =
 export type IconName = keyof typeof paths
 
 /** Stroke icons drawn with react-native-svg: no icon font to load on any platform. */
-export function Icon({ name, size = 20, color = '#f1f5f9', strokeWidth = 1.9 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
+export function Icon({ name, size = 20, color = '#f1f5f9', strokeWidth = 1.9, fill = 'none' }: { name: IconName; size?: number; color?: string; strokeWidth?: number; fill?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" {...svgHidden}>
-      <Path d={paths[name]} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={paths[name]} fill={fill} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   )
 }

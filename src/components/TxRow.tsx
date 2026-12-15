@@ -45,7 +45,7 @@ export function TxRow({ tx }: { tx: CryptoTx }) {
         : `${when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${tx.label ?? (tx.address ? shortAddress(tx.address) : formatUsd(tx.usdValue))}`
   return (
     <Pressable
-      onPress={() => !tx.id.startsWith('tmp') && router.push(`/tx/${tx.id}`)}
+      onPress={() => !tx.id.startsWith('tmp') && router.push(`/demo/tx/${tx.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`${txTitle(tx)}, ${txPrimary(tx)}, ${tx.status}`}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.surface2 }]}

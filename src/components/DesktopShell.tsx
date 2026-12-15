@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Svg, Defs, LinearGradient, Rect, Stop, Path } from 'react-native-svg'
 import { BusinessDashboard } from '@/features/business/BusinessDashboard'
 import { setFlakyNetwork } from '@/features/ui/uiSlice'
+import { exitDemo } from '@/lib/nav'
 import { resetDemo } from '@/store'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { C, R, S, T } from '@/theme'
@@ -39,15 +40,16 @@ export function DesktopShell({ wallet }: { wallet: ReactNode }) {
         <Logo />
         <View style={{ flex: 1 }}>
           <Text style={[T.h2, { fontSize: 18 }]} accessibilityRole="header" aria-level={1}>
-            Pocket
+            Demo: wallet & merchant
           </Text>
-          <Text style={T.small}>Crypto wallet + café dashboard on one Redux store</Text>
+          <Text style={T.small}>A simulation with fictional coins and money · wallet and café dashboard on one Redux store</Text>
         </View>
         <DemoBadge />
         <View style={{ width: 190 }}>
           <Toggle value={flaky} onChange={(v) => dispatch(setFlakyNetwork(v))} label="Flaky network" />
         </View>
         <Btn small variant="secondary" icon="reset" label="Reset demo" onPress={() => resetDemo()} />
+        <Btn small icon="back" label="Back to tracker" onPress={exitDemo} />
       </View>
       <View style={styles.body}>
         <View style={styles.phoneCol}>

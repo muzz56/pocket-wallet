@@ -8,7 +8,7 @@ import { COIN, COINS } from '@/mock/market'
 import type { ApiError, AssetSymbol, Quote } from '@/mock/types'
 import { useExecuteQuoteMutation, useGetHoldingsQuery, useGetWalletQuery, useRequestQuoteMutation } from '@/services/api'
 import { useAppSelector, useNow } from '@/store/hooks'
-import { C, R, S, T, tabular } from '@/theme'
+import { C, DEMO_ACCENT, R, S, T, tabular } from '@/theme'
 
 type Mode = 'buy' | 'sell' | 'swap'
 type Asset = AssetSymbol | 'USD'
@@ -80,7 +80,7 @@ export default function Trade() {
     setError(null)
     try {
       const tx = await executeQuote({ quoteId: quote.id }).unwrap()
-      router.replace(`/tx/${tx.id}`)
+      router.replace(`/demo/tx/${tx.id}`)
     } catch (e) {
       const err = e as ApiError
       setQuote(null)
@@ -205,7 +205,7 @@ function QuotePanel({ quote, secondsLeft, expired }: { quote: Quote; secondsLeft
         </Text>
       </Row>
       <View style={styles.timer} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={[styles.timerFill, { width: `${pct * 100}%`, backgroundColor: secondsLeft <= 5 ? C.warn : C.accentHi }]} />
+        <View style={[styles.timerFill, { width: `${pct * 100}%`, backgroundColor: secondsLeft <= 5 ? C.warn : DEMO_ACCENT.accentHi }]} />
       </View>
       <Text style={[T.small]}>You get about</Text>
       <Text style={[T.h1, tabular, expired && { color: C.subtle }]}>
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   amountBox: { alignItems: 'center', paddingVertical: S.md, gap: 2 },
   amount: { color: C.text, fontSize: 40, fontWeight: '700', letterSpacing: -0.5 },
   max: { borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  maxText: { color: C.accentText, fontSize: 12, fontWeight: '700' },
+  maxText: { color: DEMO_ACCENT.accentText, fontSize: 12, fontWeight: '700' },
   error: { backgroundColor: C.downSoft, borderRadius: R.md, padding: S.md },
   timer: { height: 4, borderRadius: 2, backgroundColor: C.surface3, overflow: 'hidden' },
   timerFill: { height: 4, borderRadius: 2 },

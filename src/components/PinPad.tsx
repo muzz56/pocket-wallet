@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 import { useReducedMotion } from '@/store/hooks'
-import { C, NATIVE_DRIVER, S, T } from '@/theme'
+import { C, DEMO_ACCENT, NATIVE_DRIVER, S, T } from '@/theme'
 import { Keypad, type KeypadKey } from './Keypad'
 import { Btn } from './ui'
 
@@ -97,7 +97,7 @@ export function PinPad({
 const styles = StyleSheet.create({
   wrap: { width: '100%', paddingHorizontal: S.lg, alignItems: 'stretch' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: S.xl },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: C.accentHi },
-  dotOn: { backgroundColor: C.accentHi },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: DEMO_ACCENT.accentHi },
+  dotOn: { backgroundColor: DEMO_ACCENT.accentHi },
   error: { color: C.down, textAlign: 'center', marginVertical: S.md, fontSize: 13, minHeight: 18 },
 })
