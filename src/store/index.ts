@@ -194,6 +194,8 @@ let tickHandle: ReturnType<typeof setInterval> | null = null
 function startTicker() {
   if (tickHandle) clearInterval(tickHandle)
   tickHandle = setInterval(() => {
+    // Simulated prices only move while the demo is open and the tab is visible.
+    if (!store.getState().ui.demoActive || (typeof document !== 'undefined' && document.hidden)) return
     store.dispatch(ticked({ prices: tickPrices(), at: Date.now() }))
   }, TICK_MS)
 }
