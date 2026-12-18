@@ -309,7 +309,8 @@ export function groupByDay<T>(items: T[], when: (t: T) => string | number | Date
 }
 
 /** A day header that sticks to the top of the scrolling list on the web. */
-export function DayHeader({ label, right, background = C.raisedHi }: { label: string; right?: ReactNode; background?: string }) {
+/** On the web it sits on a raised card's flat lower part (raisedLo); on device cards are plain surface. */
+export function DayHeader({ label, right, background = web ? C.raisedLo : C.surface }: { label: string; right?: ReactNode; background?: string }) {
   return (
     <View {...ds({ sticky: '' })} style={[styles.dayHeader, { backgroundColor: background }]} accessibilityRole="header">
       <Text style={styles.dayText}>{label}</Text>

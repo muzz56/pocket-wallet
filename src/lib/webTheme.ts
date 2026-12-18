@@ -43,7 +43,7 @@ const SYSTEM_ALIASES = ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Robo
 const SPRING = 'cubic-bezier(.3,1.35,.5,1)'
 const SETTLE = 'cubic-bezier(.2,.8,.2,1)'
 const TACTILE_CSS = `
-[data-depth="raised"]{background-image:linear-gradient(180deg,var(--c-raisedHi),var(--c-raisedLo));box-shadow:inset 0 1px 0 var(--c-rim),0 1px 2px var(--c-drop),0 12px 24px -16px var(--c-drop)}
+[data-depth="raised"]{background-image:linear-gradient(180deg,var(--c-raisedHi),var(--c-raisedLo) 160px);box-shadow:inset 0 1px 0 var(--c-rim),0 1px 2px var(--c-drop),0 12px 24px -16px var(--c-drop)}
 [data-depth="well"]{box-shadow:inset 0 1px 2px var(--c-drop)}
 [data-press]{transition:transform 110ms ${SETTLE};box-shadow:0 1px 0 var(--lip)}
 [data-press]::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 3px 0 var(--lip),0 10px 18px -10px var(--c-drop);transition:opacity 110ms ${SETTLE}}
