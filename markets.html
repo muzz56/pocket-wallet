@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>Pocket · Private crypto portfolio tracker</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pocket" />
+    <meta property="og:title" content="Pocket · Private crypto portfolio tracker" />
+    <meta property="og:description" content="Track what your crypto is worth with live prices. Your holdings stay on your device: no account, no server." />
+    <meta property="og:url" content="https://muzz56.github.io/pocket-wallet/" />
+    <meta property="og:image" content="https://muzz56.github.io/pocket-wallet/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Pocket logo and the line: What your crypto is worth, kept to yourself. Beside it, an outline of a portfolio card with a rising chart." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="apple-touch-icon" href="/pocket-wallet/apple-touch-icon.png" />
+    <!-- The faces the first screen uses; the rest load on demand (font-display: swap). -->
+    <link rel="preload" href="/pocket-wallet/fonts/IBMPlexSans_400Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/pocket-wallet/fonts/Manrope_700Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Pocket opens dark unless the visitor picked a theme in Settings. Set before first paint, so there's no light flash.
+      document.documentElement.dataset.theme = 'dark';
+      try {
+        var t = JSON.parse(localStorage.getItem('pocket.tracker.v1') || '{}').prefs;
+        if (t && t.themeSet) {
+          if (t.theme === 'light') document.documentElement.dataset.theme = 'light';
+          else if (t.theme === 'system') delete document.documentElement.dataset.theme;
+        }
+      } catch (e) {}
+    </script>
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      body { overflow: hidden; margin: 0; background: #0C1210; }
+      @media (prefers-color-scheme: light) { html:not([data-theme="dark"]) body { background: #F3F6F4; } }
+      html[data-theme="light"] body { background: #F3F6F4; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+  <meta name="theme-color" content="#0C1210">
+<meta name="description" content="Pocket: a private crypto portfolio tracker with live CoinGecko prices. Data stays on your device. Plus a separate simulated wallet & merchant demo.">
+<link rel="icon" href="/pocket-wallet/favicon.ico"/></head>
+  <body>
+    <noscript>Pocket needs JavaScript to run.</noscript>
+    <div id="root"></div>
+  <script src="/pocket-wallet/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/pocket-wallet/_expo/static/js/web/__common-2391b54c0f57c376ba4f28dc06b96e48.js" defer></script><script src="/pocket-wallet/_expo/static/js/web/entry-84c39c2a9426fc17dcff5142962bd819.js" defer></script>
+</body>
+</html>
