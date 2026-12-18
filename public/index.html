@@ -17,10 +17,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="apple-touch-icon" href="/pocket-wallet/apple-touch-icon.png" />
     <script>
-      // Apply a saved light/dark choice before first paint, so the page never flashes the wrong theme.
+      // Pocket opens dark unless the visitor picked a theme in Settings. Set before first paint, so there's no light flash.
+      document.documentElement.dataset.theme = 'dark';
       try {
         var t = JSON.parse(localStorage.getItem('pocket.tracker.v1') || '{}').prefs;
-        if (t && (t.theme === 'light' || t.theme === 'dark')) document.documentElement.dataset.theme = t.theme;
+        if (t && t.themeSet) {
+          if (t.theme === 'light') document.documentElement.dataset.theme = 'light';
+          else if (t.theme === 'system') delete document.documentElement.dataset.theme;
+        }
       } catch (e) {}
     </script>
     <style id="expo-reset">

@@ -11,7 +11,7 @@ export interface PortfolioState {
   loaded: boolean
 }
 
-export const defaultPrefs: TrackerPrefs = { currency: 'usd', hideBalances: false, notifications: false, theme: 'system', apiKey: '' }
+export const defaultPrefs: TrackerPrefs = { currency: 'usd', hideBalances: false, notifications: false, theme: 'dark', apiKey: '' }
 const initialState: PortfolioState = { lots: [], watchlist: [], alerts: [], prefs: defaultPrefs, loaded: false }
 
 /** Keep a coin's name and logo current wherever it appears. */
@@ -27,11 +27,14 @@ const portfolioSlice = createSlice({
   reducers: {
     portfolioLoaded(_state, action: PayloadAction<Partial<PortfolioState> | null>) {
       const p = action.payload ?? {}
+      const prefs = { ...defaultPrefs, ...(p.prefs ?? {}) }
+      // Earlier builds saved theme 'system' without the visitor choosing it. Only a choice made in Settings counts.
+      if (!prefs.themeSet) prefs.theme = 'dark'
       return {
         lots: p.lots ?? [],
         watchlist: p.watchlist ?? [],
         alerts: p.alerts ?? [],
-        prefs: { ...defaultPrefs, ...(p.prefs ?? {}) },
+        prefs,
         loaded: true,
       }
     },
@@ -93,6 +96,7 @@ const portfolioSlice = createSlice({
     },
     setTheme(state, action: PayloadAction<TrackerPrefs['theme']>) {
       state.prefs.theme = action.payload
+      state.prefs.themeSet = true
     },
     setApiKey(state, action: PayloadAction<string>) {
       state.prefs.apiKey = action.payload.trim()

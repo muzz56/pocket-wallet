@@ -62,7 +62,7 @@ export default function Settings() {
               <Text style={[T.label, { color: C.textDim }]}>Appearance</Text>
               <Segmented
                 label="Appearance"
-                value={prefs.theme ?? 'system'}
+                value={prefs.theme ?? 'dark'}
                 onChange={(t) => dispatch(setTheme(t))}
                 options={[
                   { value: 'system', label: 'System' },

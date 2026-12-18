@@ -37,7 +37,7 @@ New here? Press **Load a sample portfolio** on the first screen: real coins with
 - In-app toasts, plus **browser notifications** on the web or **local notifications** on a phone through `expo-notifications`.
 
 **Settings**
-- Appearance: **System / Light / Dark** on the web (the phone app is dark).
+- Appearance: **Dark / Light / System** on the web. Pocket opens dark until you pick one, and remembers your choice (the phone app is dark).
 - Display currency: **USD / CAD / EUR**.
 - **Privacy mode** hides balances and amounts (prices stay visible).
 - An optional free CoinGecko Demo API key for faster refreshes, stored only on the device.
@@ -117,7 +117,7 @@ Modelled on the crypto wallet I built at Fintelics. Coins, prices and data in th
 GitHub Pages serves the `gh-pages` branch, which holds only the built site. There is no CI workflow. `npm run deploy` (`scripts/deploy-gh-pages.sh`) does the whole job locally:
 
 1. Type-checks the project.
-2. Runs `npx expo export -p web`. `experiments.baseUrl` in `app.json` is `/pocket-wallet` to match the Pages URL. `public/index.html` is the page template (title, link-preview tags, and a small script that applies a saved light or dark choice before the first paint). The other files in `public/` (`og.png`, `apple-touch-icon.png`) are copied to the site root.
+2. Runs `npx expo export -p web`. `experiments.baseUrl` in `app.json` is `/pocket-wallet` to match the Pages URL. `public/index.html` is the page template (title, link-preview tags, and a small script that sets the theme before the first paint: dark, unless the visitor saved another choice). The other files in `public/` (`og.png`, `apple-touch-icon.png`) are copied to the site root.
 3. Copies `index.html` into a folder for each fixed route, and to `404.html` for the rest, so deep links and reloads load the app.
 4. Adds `.nojekyll`.
 5. Force-pushes `dist/` to `gh-pages`.

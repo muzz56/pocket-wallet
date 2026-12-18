@@ -37,8 +37,10 @@ export interface TrackerPrefs {
   currency: Currency
   hideBalances: boolean
   notifications: boolean
-  /** Light, dark or follow the system (web; the phone app is dark). */
+  /** Light, dark or follow the system (web; the phone app is dark). Dark until the visitor picks one. */
   theme: 'system' | 'light' | 'dark'
+  /** True once the visitor has picked a theme in Settings; until then Pocket opens dark. */
+  themeSet?: boolean
   /** Optional free CoinGecko Demo key, kept on this device only. */
   apiKey: string
 }

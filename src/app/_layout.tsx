@@ -25,7 +25,7 @@ const loadFonts = () => (Platform.OS === 'web' ? Promise.resolve() : Font.loadAs
 
 function ThemeSync() {
   const pref = useAppSelector((s) => s.portfolio.prefs.theme)
-  useEffect(() => applyThemePref(pref ?? 'system'), [pref])
+  useEffect(() => applyThemePref(pref ?? 'dark'), [pref])
   return null
 }
 
