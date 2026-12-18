@@ -80,7 +80,7 @@ const TACTILE_CSS = `
 [data-burst-dot]{animation:pocket-dot 760ms ${SETTLE} 80ms both}
 @keyframes pocket-dot{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-64px) scale(1)}}
 [data-burst-dot="0"]{--a:0deg}[data-burst-dot="1"]{--a:60deg}[data-burst-dot="2"]{--a:120deg}[data-burst-dot="3"]{--a:180deg}[data-burst-dot="4"]{--a:240deg}[data-burst-dot="5"]{--a:300deg}
-[data-sticky]{position:sticky;top:0;z-index:2}
+[data-sticky]{position:sticky;top:0;z-index:2}[data-sticky][data-stuck]{background-color:var(--c-raisedLo)}
 `
 
 let installed = false

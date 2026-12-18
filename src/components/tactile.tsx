@@ -308,14 +308,40 @@ export function groupByDay<T>(items: T[], when: (t: T) => string | number | Date
   return groups
 }
 
-/** A day header that sticks to the top of the scrolling list on the web. */
-/** On the web it sits on a raised card's flat lower part (raisedLo); on device cards are plain surface. */
-export function DayHeader({ label, right, background = web ? C.raisedLo : C.surface }: { label: string; right?: ReactNode; background?: string }) {
+/**
+ * A day header that sticks to the top of the scrolling list on the web. It's see-through
+ * (so it sits on the card's lit gradient) until it's actually stuck, when it takes the
+ * card's colour so rows slide under it. An IntersectionObserver flips a data attribute;
+ * nothing re-renders.
+ */
+export function DayHeader({ label, right }: { label: string; right?: ReactNode }) {
+  const sentinel = useRef<HostRef>(null)
+  const header = useRef<HostRef>(null)
+  useEffect(() => {
+    const s = sentinel.current as unknown as HTMLElement | null
+    const h = header.current as unknown as HTMLElement | null
+    if (!web || !s || !h || typeof IntersectionObserver === 'undefined') return
+    let root: HTMLElement | null = h.parentElement
+    while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const stuck = !e.isIntersecting && !!e.rootBounds && e.boundingClientRect.top < e.rootBounds.top
+        if (stuck) h.dataset.stuck = ''
+        else delete h.dataset.stuck
+      },
+      { root, threshold: 0 },
+    )
+    io.observe(s)
+    return () => io.disconnect()
+  }, [])
   return (
-    <View {...ds({ sticky: '' })} style={[styles.dayHeader, { backgroundColor: background }]} accessibilityRole="header">
-      <Text style={styles.dayText}>{label}</Text>
-      {right}
-    </View>
+    <>
+      <View ref={sentinel} style={styles.sentinel} {...hidden} />
+      <View ref={header} {...ds({ sticky: '' })} style={styles.dayHeader} accessibilityRole="header">
+        <Text style={styles.dayText}>{label}</Text>
+        {right}
+      </View>
+    </>
   )
 }
 
@@ -397,6 +423,7 @@ const styles = StyleSheet.create({
   dotHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.surface3 },
   dotOn: { width: 22, backgroundColor: C.textDim },
+  sentinel: { height: 1, marginBottom: -1 },
   dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: S.xs, paddingTop: S.md, paddingBottom: S.xs },
   dayText: { ...font('text', 600), color: C.muted, fontSize: 12, letterSpacing: 0.3, ...tabular },
   burst: { width: 140, height: 140, alignItems: 'center', justifyContent: 'center' },
