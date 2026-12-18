@@ -72,7 +72,7 @@ export function CryptoCard({
               </Row>
             </View>
             <Row style={{ justifyContent: 'space-between' }} gap={S.sm}>
-              <Text style={[styles.sub, { flexShrink: 1 }]} numberOfLines={1}>
+              <Text style={[styles.sub, { flexShrink: 1 }]} numberOfLines={2}>
                 Cash {mask(formatUsd(cash))} · prices are simulated
               </Text>
               <FlipHint text="Coins" />
