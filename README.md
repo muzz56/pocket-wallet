@@ -62,7 +62,7 @@ Pocket has its own identity, separate from my portfolio site: money green on coo
 
 - **Logo:** a pocket with a stitched hem and a rising line, drawn on a 32-unit grid so it holds up as a favicon. It's also used for the app icon, the favicon and the link preview image (`public/og.png`).
 - **Colour:** the tokens live in one file, `src/theme.ts`. Dark mode is a green-tinted near-black (`#0C1210`), light mode a cool off-white. On the web every colour is a CSS variable, so the theme switches with no re-render. Every text colour meets WCAG AA (4.5:1) on every surface in both themes. Gains and losses use a green and a red picked to stay apart for colour-blind readers, and always come with an arrow and a sign.
-- **Type:** Manrope for headings and big figures, IBM Plex Sans for everything else. Both are bundled with the app (no font CDN) and set with tabular figures, so columns of money line up.
+- **Type:** Manrope for headings and big figures, IBM Plex Sans for everything else. Both are self-hosted (no font CDN) and set with tabular figures, so columns of money line up. On the web they're served as WOFF2 from `public/fonts/`, and the two faces the first screen needs are preloaded.
 - **Charts:** hand-drawn SVG with round-number axes, a crosshair and tooltip that work with a mouse, touch or the arrow keys, and allocation colours checked for colour-blind separation.
 - **States:** a first-run screen with three steps and a preview, skeletons shaped like the content while prices load, offline and rate-limit banners, and empty states for the watchlist and alerts.
 - **Accessibility:** visible focus rings, 44px touch targets, screen-reader labels on charts and rows, and reduced motion respected.
@@ -117,8 +117,8 @@ Modelled on the crypto wallet I built at Fintelics. Coins, prices and data in th
 GitHub Pages serves the `gh-pages` branch, which holds only the built site. There is no CI workflow. `npm run deploy` (`scripts/deploy-gh-pages.sh`) does the whole job locally:
 
 1. Type-checks the project.
-2. Runs `npx expo export -p web`. `experiments.baseUrl` in `app.json` is `/pocket-wallet` to match the Pages URL. `public/index.html` is the page template (title, link-preview tags, and a small script that sets the theme before the first paint: dark, unless the visitor saved another choice). The other files in `public/` (`og.png`, `apple-touch-icon.png`) are copied to the site root.
-3. Copies `index.html` into a folder for each fixed route, and to `404.html` for the rest, so deep links and reloads load the app.
+2. Runs `npx expo export -p web`. `experiments.baseUrl` in `app.json` is `/pocket-wallet` to match the Pages URL. `public/index.html` is the page template (title, link-preview tags, preloads for two fonts, and a small script that sets the theme before the first paint: dark, unless the visitor saved another choice). The other files in `public/` (`og.png`, `apple-touch-icon.png`, the WOFF2 fonts in `fonts/`) are copied to the site root.
+3. Copies `index.html` to `<route>/index.html` and `<route>.html` for each fixed route (so `/markets` loads directly instead of redirecting to `/markets/`), and to `404.html` for the rest, so deep links and reloads load the app.
 4. Adds `.nojekyll`.
 5. Force-pushes `dist/` to `gh-pages`.
 

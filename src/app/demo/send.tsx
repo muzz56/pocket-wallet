@@ -5,7 +5,7 @@ import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-n
 import { Icon } from '@/components/Icon'
 import { applyDecimalKey, Keypad } from '@/components/Keypad'
 import { PinPad } from '@/components/PinPad'
-import { Btn, Card, Chip, Divider, Pressy, Row, ScreenHeader, Txt } from '@/components/ui'
+import { Btn, Card, Chip, Divider, hitArea, Pressy, Row, ScreenHeader, Txt } from '@/components/ui'
 import { DECIMALS, floorTo, formatAsset, formatUsd, groupedAddress, shortAddress, validateAddress } from '@/lib/crypto'
 import { checkPin, promptBiometrics } from '@/lib/secure'
 import { networkFee } from '@/mock/db'
@@ -196,8 +196,9 @@ export default function Send() {
               <Pressy
                 onPress={() => setAmount(String(Math.max(0, floorTo(holding - fee, asset))))}
                 accessibilityRole="button"
-                accessibilityLabel="Send maximum after network fee"
+                accessibilityLabel="Max: send everything after the network fee"
                 style={styles.max}
+                {...hitArea}
               >
                 <Text style={styles.maxText}>Max</Text>
               </Pressy>

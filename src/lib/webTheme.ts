@@ -39,9 +39,12 @@ let installed = false
 export function installWebTheme() {
   if (Platform.OS !== 'web' || installed || typeof document === 'undefined') return
   installed = true
-  const url = (k: keyof typeof FONT_MODULES) => Asset.fromModule(FONT_MODULES[k]).uri
+  // WOFF2 copies in public/fonts (see public/fonts/README.md): a fixed URL, so
+  // index.html can preload the faces the first screen needs before the JS runs.
+  // The bundled TTF stays as the fallback source.
+  const base = process.env.EXPO_BASE_URL ?? ''
   const face = (family: string, weight: number, k: keyof typeof FONT_MODULES) =>
-    `@font-face{font-family:"${family}";font-weight:${weight};font-style:normal;font-display:swap;src:url("${url(k)}") format("truetype")}`
+    `@font-face{font-family:"${family}";font-weight:${weight};font-style:normal;font-display:swap;src:url("${base}/fonts/${k}.woff2") format("woff2"),url("${Asset.fromModule(FONT_MODULES[k]).uri}") format("truetype")}`
   const fonts = [
     ...FACES.map(([f, w, k]) => face(f, w, k)),
     ...SYSTEM_ALIASES.flatMap((alias) => FACES.filter(([f]) => f === 'IBM Plex Sans').map(([, w, k]) => face(alias, w, k))),
@@ -52,6 +55,7 @@ html,body{background:var(--c-bg);color:var(--c-text)}
 ::selection{background:var(--c-accentSoft);color:var(--c-text)}
 [tabindex]:focus-visible,a:focus-visible,button:focus-visible,[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="switch"]:focus-visible{outline:2px solid var(--c-focus)!important;outline-offset:2px}
 input:focus-visible,textarea:focus-visible{outline:none}
+[data-hit]::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;min-height:100%;transform:translateY(-50%)}
 *{scrollbar-width:thin;scrollbar-color:var(--c-surface3) transparent}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 `

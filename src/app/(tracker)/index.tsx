@@ -13,7 +13,7 @@ import { pct, qty } from '@/tracker/format'
 import { loadSample, toggleHideBalances } from '@/tracker/portfolioSlice'
 import { SAMPLE_IDS, samplePortfolio } from '@/tracker/sample'
 import type { ChartDays, Lot, Market } from '@/tracker/types'
-import { CoinLogo, Delta, Disclaimer, NetBanner, Page, PageTitle, Skeleton, UpdatedAt, useDisplay, useTrackedMarkets, Wordmark } from '@/tracker/ui'
+import { CoinLogo, Delta, Disclaimer, NetBanner, Page, PageTitle, Skeleton, UpdatedAt, useDisplay, usePageWidth, useTrackedMarkets, Wordmark } from '@/tracker/ui'
 import { pushToast } from '@/features/ui/uiSlice'
 import { C, font, R, S, T, tabular } from '@/theme'
 
@@ -29,7 +29,7 @@ export default function Portfolio() {
   const lots = useAppSelector((s) => s.portfolio.lots)
   const markets = useTrackedMarkets()
   const d = useDisplay()
-  const [width, setWidth] = useState(0)
+  const width = usePageWidth(1180)
   const wide = useIsWideWeb()
   const sum = useMemo(() => summarise(lots, markets.map, d.cur, d.fx), [lots, markets.map, d.cur, d.fx])
 
@@ -53,7 +53,7 @@ export default function Portfolio() {
         </Row>
       )}
       <NetBanner at={markets.at} stale={markets.stale} />
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: twoCol ? 'row' : 'column', gap: S.lg, alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: twoCol ? 'row' : 'column', gap: S.lg, alignItems: 'flex-start' }}>
         <View style={{ flex: twoCol ? 1.35 : undefined, width: twoCol ? undefined : '100%', gap: S.lg, minWidth: 0 }}>
           <Summary sum={sum} at={markets.at} loading={markets.isLoading || (sum.missing > 0 && sum.value === 0)} />
           <PerformanceCard lots={lots} markets={markets.map} />
@@ -74,7 +74,7 @@ function Summary({ sum, at, loading }: { sum: ReturnType<typeof summarise>; at: 
   const d = useDisplay()
   if (loading)
     return (
-      <View style={styles.hero} accessibilityLabel="Loading prices" aria-busy>
+      <View style={styles.hero} role="status" accessibilityLabel="Loading prices" aria-busy>
         <Skeleton w={84} h={12} />
         <Skeleton w={240} h={42} r={R.sm} style={{ marginTop: 6 }} />
         <Skeleton w={150} h={22} r={R.pill} style={{ marginTop: 4 }} />
@@ -210,7 +210,7 @@ function PerformanceCard({ lots, markets }: { lots: Lot[]; markets: Map<string, 
           )}
         </>
       ) : (
-        <View style={styles.chartEmpty} accessibilityLabel="Loading chart" aria-busy>
+        <View style={styles.chartEmpty} role="status" accessibilityLabel="Loading chart" aria-busy>
           <Skeleton w={160} h={16} />
           <View style={{ flex: 1, justifyContent: 'flex-end', gap: 0 }}>
             <Skeleton w="100%" h={1} r={0} style={{ marginBottom: 40 }} />
@@ -295,7 +295,6 @@ function Holdings({ holdings, loading }: { holdings: Holding[]; loading: boolean
               key={h.coin.id}
               onPress={() => router.push(`/asset/${h.coin.id}`)}
               accessibilityRole="button"
-              accessibilityLabel={`${h.coin.name}: ${d.hide ? 'value hidden' : `${qty(h.qty, h.coin.symbol)}, worth ${d.fmt(h.value)}`}, profit or loss ${pct(h.pnlPct)}, 24 hours ${pct(h.change24hPct)}`}
               style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.holding, i > 0 && styles.holdingDivider, (pressed || hovered) && { backgroundColor: C.surface2 }]}
             >
               <CoinLogo coin={h.coin} size={36} />
@@ -340,7 +339,7 @@ function Holdings({ holdings, loading }: { holdings: Holding[]; loading: boolean
 function EmptyState() {
   const dispatch = useAppDispatch()
   const [busy, setBusy] = useState(false)
-  const [width, setWidth] = useState(0)
+  const width = usePageWidth(1040)
   const wideWeb = useIsWideWeb()
   const split = width >= 760
 
@@ -358,7 +357,7 @@ function EmptyState() {
   return (
     <Page maxWidth={1040}>
       {!wideWeb ? <Wordmark size={26} /> : null}
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.empty, split && { flexDirection: 'row', alignItems: 'center' }]}>
+      <View style={[styles.empty, split && { flexDirection: 'row', alignItems: 'center' }]}>
         <View style={{ flex: split ? 1.15 : undefined, gap: S.lg, maxWidth: 580 }}>
           <Text style={T.label}>Private crypto portfolio tracker</Text>
           <Text style={[T.display, { fontSize: split ? 40 : 30, lineHeight: split ? 46 : 36, letterSpacing: split ? -1.3 : -0.9 }]} accessibilityRole="header" aria-level={1}>

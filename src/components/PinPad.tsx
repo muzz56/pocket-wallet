@@ -73,6 +73,7 @@ export function PinPad({
       <Animated.View
         style={[styles.dots, { transform: [{ translateX: shake }] }]}
         accessible
+        role="status"
         accessibilityLabel={`${pin.length} of ${PIN_LENGTH} digits entered`}
         aria-live="polite"
       >

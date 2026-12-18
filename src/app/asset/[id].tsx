@@ -82,7 +82,9 @@ export default function Asset() {
                 {shown ? priceFmt(shown.v) : priceFmt(price as number)}
               </Text>
             ) : (
-              <Skeleton w={200} h={34} r={R.sm} />
+              <View style={{ height: 40, justifyContent: 'center' }}>
+                <Skeleton w={200} h={34} r={R.sm} />
+              </View>
             )}
             <Row gap={S.md} style={{ flexWrap: 'wrap' }}>
               <Row gap={4}>
@@ -210,7 +212,6 @@ function LotRow({ lot }: { lot: Lot }) {
     <Pressable
       onPress={() => router.push(`/lot?id=${lot.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={`Lot bought ${lot.date}: ${d.hide ? 'amount hidden' : qty(lot.amount, lot.coin.symbol)} at ${money(lot.price, lot.currency, { price: true })}. Edit`}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.lot, (pressed || hovered) && { backgroundColor: C.surface2 }]}
     >
       <View style={{ flex: 1, minWidth: 0 }}>

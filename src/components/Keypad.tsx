@@ -42,7 +42,7 @@ export function Keypad({ onKey, decimal = false, disabled = false, pin = false }
   }, [onKey, decimal, listening])
 
   return (
-    <View style={styles.grid} accessibilityRole="none" accessibilityLabel="Amount keypad">
+    <View style={styles.grid} role="group" accessibilityLabel="Amount keypad">
       {keys.map((k) => (
         <Pressable
           key={k}
@@ -52,7 +52,7 @@ export function Keypad({ onKey, decimal = false, disabled = false, pin = false }
             onKey(k)
           }}
           accessibilityRole="button"
-          accessibilityLabel={k === 'back' ? 'Delete' : k === '.' ? 'Decimal point' : k === '00' ? 'Double zero' : k}
+          accessibilityLabel={k === 'back' ? 'Delete' : k === '.' ? '. (decimal point)' : k}
           style={({ pressed }) => [styles.key, pressed && { backgroundColor: 'rgba(255,255,255,0.08)' }]}
         >
           {k === 'back' ? <Icon name="backspace" size={24} color={C.text} /> : <Text style={[styles.keyText, tabular]}>{k}</Text>}

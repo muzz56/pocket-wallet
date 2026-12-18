@@ -51,8 +51,11 @@ export default function TrackerLayout() {
 function BottomBar({ children, ...props }: TabListProps) {
   const insets = useSafeAreaInsets()
   return (
-    <View {...props} style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
-      {children}
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      {/* Only the four tabs sit in the tablist; Demo is a link beside it. */}
+      <View {...props} style={styles.barTabs} accessibilityRole="tablist">
+        {children}
+      </View>
       <Pressable onPress={() => router.push('/demo')} style={styles.btn} accessibilityRole="link" accessibilityLabel="Demo: simulated wallet and merchant, play money">
         <View {...darkScope} style={[styles.pill, styles.demoPill]}>
           <Icon name="store" size={20} color="#E0A43A" />
@@ -114,6 +117,7 @@ function TabButton({ icon, label, wide, badge, isFocused, ref: _ref, ...props }:
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 6 },
+  barTabs: { flex: 4, flexDirection: 'row' },
   btn: { flex: 1, alignItems: 'center', gap: 2, minHeight: 48 },
   pill: { paddingHorizontal: 16, paddingVertical: 4, borderRadius: 999 },
   demoPill: { backgroundColor: '#1C170D', borderWidth: 1, borderColor: 'rgba(224,164,58,0.4)', paddingVertical: 3 },

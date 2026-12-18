@@ -16,6 +16,9 @@
     <meta property="og:image:alt" content="The Pocket logo and the line: What your crypto is worth, kept to yourself. Beside it, an outline of a portfolio card with a rising chart." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="apple-touch-icon" href="/pocket-wallet/apple-touch-icon.png" />
+    <!-- The faces the first screen uses; the rest load on demand (font-display: swap). -->
+    <link rel="preload" href="/pocket-wallet/fonts/IBMPlexSans_400Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/pocket-wallet/fonts/Manrope_700Bold.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       // Pocket opens dark unless the visitor picked a theme in Settings. Set before first paint, so there's no light flash.
       document.documentElement.dataset.theme = 'dark';

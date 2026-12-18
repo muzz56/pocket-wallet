@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { Icon } from '@/components/Icon'
-import { Btn, Card } from '@/components/ui'
+import { Btn, Card, hitArea } from '@/components/ui'
 import { useAppSelector } from '@/store/hooks'
 import { AlertRow } from '@/tracker/AlertRow'
 import { notificationsSupported } from '@/tracker/notify'
@@ -20,7 +20,7 @@ export default function Alerts() {
       <PageTitle title="Price alerts" sub="Checked each time prices refresh (about every 2 minutes) while Pocket is open" right={<Btn small icon="plus" label="New alert" onPress={() => router.push('/alert')} />} />
       <NetBanner at={markets.at} stale={markets.stale} />
       {!notifications && notificationsSupported() ? (
-        <Pressable onPress={() => router.push('/settings')} accessibilityRole="link">
+        <Pressable onPress={() => router.push('/settings')} accessibilityRole="link" {...hitArea}>
           <Banner tone="info" icon="info">
             Alerts show inside the app. Turn on notifications in Settings to also get a system notification.
           </Banner>

@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Donut, Sparkline } from '@/components/charts'
 import { ActionTile, Avatar, Card, CoinIcon, IconBtn, Row, Screen, Txt } from '@/components/ui'
-import { formatAsset, formatPct, formatUsd } from '@/lib/crypto'
+import { formatPct, formatUsd } from '@/lib/crypto'
 import { makeSelectPortfolio } from '@/features/market/marketSlice'
 import { toggleHideBalance } from '@/features/ui/uiSlice'
 import { useGetHoldingsQuery, useGetWalletQuery } from '@/services/api'
@@ -62,7 +62,6 @@ export default function Home() {
             key={coin.symbol}
             onPress={() => router.push(`/demo/coin/${coin.symbol}`)}
             accessibilityRole="button"
-            accessibilityLabel={`${coin.name}, price ${formatUsd(price)}, ${formatPct(change)} in 24 hours, you hold ${hidden ? 'hidden' : formatAsset(amount, coin.symbol)}`}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.coinRow, (pressed || hovered) && { backgroundColor: C.surface2 }]}
           >
             <CoinIcon symbol={coin.symbol} size={38} />

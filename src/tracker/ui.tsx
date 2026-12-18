@@ -1,11 +1,11 @@
 import { createSelector } from '@reduxjs/toolkit'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
+import { createElement, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { Icon } from '@/components/Icon'
 import { PocketMark } from '@/components/PocketMark'
-import { ScreenHeader } from '@/components/ui'
+import { hitArea, ScreenHeader } from '@/components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useAppSelector, useNow } from '@/store/hooks'
+import { useAppSelector, useIsWideWeb, useNow } from '@/store/hooks'
 import type { RootState } from '@/store'
 import { C, font, R, S, T, tabular } from '@/theme'
 import { FALLBACK_FX } from './calc'
@@ -39,8 +39,13 @@ export function useCoinMarket(id: string) {
   return found ?? own.data?.data[0]
 }
 
-export function useFx() {
-  const { data } = useFxQuery(undefined, { pollingInterval: 6 * 60 * 60 * 1000 })
+const selectNeedsFx = (s: RootState) =>
+  s.portfolio.prefs.currency !== 'usd' || s.portfolio.lots.some((l) => l.currency !== 'usd') || s.portfolio.alerts.some((a) => a.currency !== 'usd')
+
+/** Exchange rates, fetched only when something is not in US dollars (`also`: a currency a form is using). */
+export function useFx(also?: Currency) {
+  const needed = useAppSelector(selectNeedsFx) || (!!also && also !== 'usd')
+  const { data } = useFxQuery(undefined, { pollingInterval: 6 * 60 * 60 * 1000, skip: !needed })
   return { fx: data ?? FALLBACK_FX, live: !!data }
 }
 
@@ -71,6 +76,16 @@ export function Page({ children, maxWidth = 760 }: { children: ReactNode; maxWid
       </View>
     </ScrollView>
   )
+}
+
+/**
+ * Width of a Page's column, worked out from the window so the first render
+ * already has the right layout (measuring with onLayout made it jump).
+ */
+export function usePageWidth(maxWidth: number) {
+  const { width } = useWindowDimensions()
+  const wide = useIsWideWeb()
+  return Math.min(maxWidth, width - (wide ? 256 : 0) - S.lg * 2)
 }
 
 /** A pushed screen (coin, lot, alert, CSV): back button and title above the page column. */
@@ -120,6 +135,19 @@ export const TrackerLogo = PocketMark
 /** Coin logo from CoinGecko, with a lettered fallback while it loads or if it fails. */
 export function CoinLogo({ coin, size = 36 }: { coin: Pick<CoinRef, 'symbol' | 'image'>; size?: number }) {
   const [failed, setFailed] = useState(false)
+  if (coin.image && !failed && Platform.OS === 'web')
+    // A plain <img>: fixed size, lazy, decoded off the main thread, and the
+    // 50px CoinGecko rendition when it is tiny; larger logos keep the sharp 250px one.
+    return createElement('img', {
+      src: size <= 24 ? coin.image.replace('/large/', '/small/') : coin.image,
+      width: size,
+      height: size,
+      alt: '',
+      loading: 'lazy',
+      decoding: 'async',
+      onError: () => setFailed(true),
+      style: { width: size, height: size, borderRadius: size / 2, backgroundColor: C.surface2, objectFit: 'contain', display: 'block', flexShrink: 0 },
+    })
   if (coin.image && !failed)
     return (
       <Image
@@ -203,7 +231,7 @@ export function NetBanner({ at, stale }: { at: number | null; stale?: boolean })
 export function Banner({ tone, icon, children }: { tone: 'warn' | 'info'; icon: 'alert' | 'clock' | 'info' | 'shield'; children: ReactNode }) {
   const c = tone === 'warn' ? { bg: C.warnSoft, border: C.warnLine, fg: C.warn } : { bg: C.infoSoft, border: C.infoLine, fg: C.info }
   return (
-    <View style={[styles.banner, { backgroundColor: c.bg, borderColor: c.border }]} accessibilityRole="alert">
+    <View style={[styles.banner, { backgroundColor: c.bg, borderColor: c.border }]} accessibilityRole={tone === 'warn' ? 'alert' : undefined}>
       <Icon name={icon} size={16} color={c.fg} />
       <Text style={[T.small, { color: C.text, flex: 1 }]}>{children}</Text>
     </View>
@@ -226,8 +254,9 @@ export function Attribution({ style }: { style?: StyleProp<ViewStyle> }) {
     <Pressable
       onPress={() => open('https://www.coingecko.com/en/api')}
       accessibilityRole="link"
-      accessibilityLabel="Powered by CoinGecko (opens coingecko.com)"
-      style={[{ flexDirection: 'row', alignItems: 'center', gap: 4 }, style]}
+      accessibilityLabel="Prices by CoinGecko (opens coingecko.com)"
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }, style]}
+      {...hitArea}
       {...(Platform.OS === 'web' ? { href: 'https://www.coingecko.com/en/api', hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } : {})}
     >
       <Text style={styles.attr}>
@@ -304,7 +333,6 @@ export function CoinSearch({ onPick, autoFocus, placeholder = 'Search coins (e.g
               key={c.id}
               onPress={() => onPick(c)}
               accessibilityRole="button"
-              accessibilityLabel={`${c.name} (${c.symbol})`}
               style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.result, (pressed || hovered) && { backgroundColor: C.surface2 }]}
             >
               <CoinLogo coin={{ symbol: c.symbol, image: c.thumb }} size={28} />

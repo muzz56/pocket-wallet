@@ -24,7 +24,6 @@ export function AlertRow({ alert }: { alert: PriceAlert }) {
       <Pressable
         onPress={() => router.push(`/asset/${alert.coin.id}`)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}. Open ${alert.coin.name}`}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.main, (pressed || hovered) && { backgroundColor: C.surface2 }]}
       >
         <CoinLogo coin={alert.coin} size={32} />

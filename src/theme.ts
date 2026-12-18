@@ -29,6 +29,7 @@ const dark = {
   onAccent: '#04170F',
   /** Brand stroke: chart lines, icons, focus rings. */
   accentHi: '#34D399',
+  accentPress: '#34D399',
   accentSoft: 'rgba(52,211,153,0.13)',
   accentText: '#6EE7B7',
   up: '#3DDC97',
@@ -41,7 +42,8 @@ const dark = {
   info: '#7CC4FA',
   infoSoft: 'rgba(124,196,250,0.12)',
   infoLine: 'rgba(124,196,250,0.3)',
-  danger: '#E5484D',
+  danger: '#D93036',
+  dangerPress: '#C4282E',
   onDanger: '#FFFFFF',
   tooltip: '#1D2924',
   shadow: 'rgba(0,0,0,0.45)',
@@ -66,6 +68,7 @@ const light: Tokens = {
   accent: '#0A8560',
   onAccent: '#FFFFFF',
   accentHi: '#0E9F6E',
+  accentPress: '#076F50',
   accentSoft: 'rgba(14,159,110,0.1)',
   accentText: '#06704E',
   up: '#08774A',
@@ -79,6 +82,7 @@ const light: Tokens = {
   infoSoft: 'rgba(29,104,173,0.08)',
   infoLine: 'rgba(29,104,173,0.25)',
   danger: '#C8372F',
+  dangerPress: '#A8231F',
   onDanger: '#FFFFFF',
   tooltip: '#FFFFFF',
   shadow: 'rgba(12,40,28,0.14)',
@@ -165,11 +169,13 @@ export interface Accent {
   accentSoft: string
   accentText: string
   onAccent: string
+  /** Hover / pressed fill for primary buttons; keeps onAccent readable. */
+  accentPress: string
 }
 
-export const TRACKER_ACCENT: Accent = { accent: C.accent, accentHi: C.accentHi, accentSoft: C.accentSoft, accentText: C.accentText, onAccent: C.onAccent }
+export const TRACKER_ACCENT: Accent = { accent: C.accent, accentHi: C.accentHi, accentSoft: C.accentSoft, accentText: C.accentText, onAccent: C.onAccent, accentPress: C.accentPress }
 /**
  * The simulated demo is ochre on the same dark neutrals, under a hazard-striped band,
  * so its pretend money can never be mistaken for the real tracker. Always dark.
  */
-export const DEMO_ACCENT: Accent = { accent: '#E0A43A', accentHi: '#F0BC5E', accentSoft: 'rgba(240,188,94,0.15)', accentText: '#F5CD82', onAccent: '#1E1503' }
+export const DEMO_ACCENT: Accent = { accent: '#E0A43A', accentHi: '#F0BC5E', accentSoft: 'rgba(240,188,94,0.15)', accentText: '#F5CD82', onAccent: '#1E1503', accentPress: '#F0BC5E' }

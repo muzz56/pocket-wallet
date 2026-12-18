@@ -57,11 +57,11 @@ export function Btn({
 }) {
   const a = useAccent()
   const palette: Record<BtnVariant, { bg: string; fg: string; border?: string; hover: string }> = {
-    primary: { bg: a.accent, fg: a.onAccent, hover: a.accentHi },
-    success: { bg: a.accent, fg: a.onAccent, hover: a.accentHi },
+    primary: { bg: a.accent, fg: a.onAccent, hover: a.accentPress },
+    success: { bg: a.accent, fg: a.onAccent, hover: a.accentPress },
     secondary: { bg: C.surface2, fg: C.text, border: C.lineStrong, hover: C.surface3 },
     ghost: { bg: 'transparent', fg: a.accentText, hover: a.accentSoft },
-    danger: { bg: C.danger, fg: C.onDanger, hover: C.down },
+    danger: { bg: C.danger, fg: C.onDanger, hover: C.dangerPress },
   }
   const p = palette[variant]
   const off = disabled || busy
@@ -73,6 +73,7 @@ export function Btn({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!off, busy: !!busy }}
       hitSlop={small ? 4 : 0}
+      {...(small ? hitArea : {})}
       style={({ pressed, hovered }: PressState) => [
         styles.btn,
         small && styles.btnSmall,
@@ -184,6 +185,7 @@ export function Chip({ label, selected, onPress, color, small }: { label: string
       accessibilityState={{ selected }}
       aria-pressed={selected}
       hitSlop={small ? 6 : 2}
+      {...hitArea}
       style={({ hovered }: PressState) => [
         styles.chip,
         small && { minHeight: 32, paddingHorizontal: 12 },
@@ -226,6 +228,7 @@ export function Segmented<V extends string>({
             accessibilityLabel={o.label}
             accessibilityState={{ selected: on }}
             hitSlop={{ top: 4, bottom: 4 }}
+            {...hitArea}
             style={({ hovered }: PressState) => [styles.segmentItem, stretch && { flex: 1 }, on ? styles.segmentOn : hovered && { backgroundColor: C.surface3 }]}
           >
             <Text style={[styles.segmentText, on && { color: C.text }]}>{o.label}</Text>
@@ -239,7 +242,7 @@ export function Segmented<V extends string>({
 export function Toggle({ value, onChange, label, hint }: { value: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   const a = useAccent()
   return (
-    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label} style={styles.toggleRow}>
+    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} aria-checked={value} accessibilityLabel={label} style={styles.toggleRow}>
       <View style={{ flex: 1 }}>
         <Text style={T.h3}>{label}</Text>
         {hint ? <Text style={[T.small, { marginTop: 2 }]}>{hint}</Text> : null}
@@ -291,6 +294,8 @@ export function DemoBanner({ compact }: { compact?: boolean }) {
 
 /** Props that pin a subtree to the dark palette on the web (the demo is always dark). */
 export const darkScope: object = Platform.OS === 'web' ? { dataSet: { theme: 'dark' } } : {}
+/** Web: grows a compact control's tap area to 44px tall with an invisible ::after (see webTheme), without changing how it looks. */
+export const hitArea: object = Platform.OS === 'web' ? { dataSet: { hit: '' } } : {}
 
 /** The way into the demo from the tracker: a dark, striped card so it never reads as part of your real portfolio. */
 export function DemoEntry({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
@@ -299,7 +304,7 @@ export function DemoEntry({ onPress, style }: { onPress: () => void; style?: Sty
       {...darkScope}
       onPress={onPress}
       accessibilityRole="link"
-      accessibilityLabel="Open the wallet and merchant demo. A simulation with fictional coins and play money."
+      accessibilityLabel="Simulation: Wallet & merchant demo. Fictional coins and play money. Nothing there touches your portfolio."
       style={({ hovered, pressed }: PressState) => [styles.demoEntry, (hovered || pressed) && { borderColor: 'rgba(224,164,58,0.7)' }, style]}
     >
       <View style={{ height: 8, overflow: 'hidden' }}>
@@ -416,11 +421,11 @@ const styles = StyleSheet.create({
   card: { backgroundColor: C.surface, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, padding: S.lg },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: S.md, gap: S.sm, flexWrap: 'wrap' },
   header: { flexDirection: 'row', alignItems: 'center', gap: S.xs, paddingHorizontal: S.xs, paddingBottom: S.sm, backgroundColor: C.app },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.pill, minHeight: 36, paddingHorizontal: 14 },
+  chip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minWidth: 44, gap: 6, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.pill, minHeight: 36, paddingHorizontal: 14 },
   chipText: { ...font('text', 500), color: C.muted, fontSize: 13 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   segment: { flexDirection: 'row', backgroundColor: C.surface2, borderRadius: R.sm + 2, padding: 3, borderWidth: 1, borderColor: C.line },
-  segmentItem: { minHeight: 30, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: R.sm - 1 },
+  segmentItem: { minHeight: 30, minWidth: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: R.sm - 1 },
   segmentOn: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.lineStrong },
   segmentText: { ...font('text', 600), color: C.muted, fontSize: 13, ...tabular },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: S.md, minHeight: 44 },

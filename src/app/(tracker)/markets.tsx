@@ -51,7 +51,7 @@ export default function Markets() {
         <>
           <NetBanner at={top.data?.at ?? null} stale={top.data?.stale} />
           <Card style={LIST_CARD}>
-            {top.isLoading ? Array.from({ length: 8 }, (_, i) => <RowSkeleton key={i} first={i === 0} />) : null}
+            {top.isLoading ? Array.from({ length: 14 }, (_, i) => <RowSkeleton key={i} first={i === 0} />) : null}
             {top.error && !top.data ? <Text style={[T.small, { padding: S.md, color: C.warn }]}>{(top.error as { message?: string }).message}</Text> : null}
             {top.data?.data.map((m, i) => <MarketRow key={m.id} coin={toRef(m)} market={m} rank={m.market_cap_rank} first={i === 0} />)}
           </Card>
@@ -91,7 +91,6 @@ function MarketRow({ coin, market, rank, first }: { coin: CoinRef; market?: Mark
       <Pressable
         onPress={() => router.push(`/asset/${coin.id}`)}
         accessibilityRole="button"
-        accessibilityLabel={`${coin.name}, ${market ? d.fmt(d.fromUsd(market.current_price), { price: true, always: true }) : 'price loading'}, ${pct(ch)} in 24 hours`}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.main, (pressed || hovered) && { backgroundColor: C.surface2 }]}
       >
         {rank ? <Text style={[T.tiny, tabular, { width: 20, textAlign: 'right' }]}>{rank}</Text> : null}

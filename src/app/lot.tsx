@@ -10,7 +10,7 @@ import { Field, num } from '@/tracker/form'
 import { CURRENCY_LABEL, isValidDate, money, today } from '@/tracker/format'
 import { addLot, removeLot, updateLot } from '@/tracker/portfolioSlice'
 import { CURRENCIES, type CoinRef, type Currency } from '@/tracker/types'
-import { CoinLogo, CoinSearch, SubPage, toRef, useCoinMarket, useDisplay } from '@/tracker/ui'
+import { CoinLogo, CoinSearch, SubPage, toRef, useCoinMarket, useDisplay, useFx } from '@/tracker/ui'
 import { C, S, T } from '@/theme'
 
 /** Add a purchase (lot), or edit one with ?id=. ?coin= preselects the coin. */
@@ -39,7 +39,8 @@ export default function LotScreen() {
     if (!coin && market && (!params.coin || market.id === params.coin)) setCoin(toRef(market))
   }, [coin, market, params.coin])
 
-  const current = market ? convert(market.current_price, 'usd', currency, d.fx) : null
+  const { fx } = useFx(currency)
+  const current = market ? convert(market.current_price, 'usd', currency, fx) : null
   const a = num(amount)
   const p = num(price)
   const f = num(fee)

@@ -23,6 +23,9 @@ for route in markets alerts settings lot alert csv \
   asset/bitcoin asset/ethereum asset/solana asset/chainlink asset/usd-coin asset/dogecoin asset/cardano asset/avalanche-2; do
   mkdir -p "dist/$route"
   cp dist/index.html "dist/$route/index.html"
+  # Pages serves /<route> from <route>.html directly; without it, /markets
+  # costs a 301 to /markets/ before anything loads.
+  cp dist/index.html "dist/$route.html"
 done
 cp dist/index.html dist/404.html
 # Skip Jekyll so the _expo/ folder is served.

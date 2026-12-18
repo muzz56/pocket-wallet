@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { applyDecimalKey, Keypad, type KeypadKey } from '@/components/Keypad'
-import { Btn, Card, Chip, Divider, Pressy, Row, ScreenHeader, Segmented, Txt } from '@/components/ui'
+import { Btn, Card, Chip, Divider, hitArea, Pressy, Row, ScreenHeader, Segmented, Txt } from '@/components/ui'
 import { DECIMALS, floorTo, formatAsset, formatUsd } from '@/lib/crypto'
 import { COIN, COINS } from '@/mock/market'
 import type { ApiError, AssetSymbol, Quote } from '@/mock/types'
@@ -128,7 +128,7 @@ export default function Trade() {
             <Text style={[T.tiny, tabular]}>
               Balance {fromAsset === 'USD' ? formatUsd(balance) : formatAsset(balance, fromAsset)}
             </Text>
-            <Pressy onPress={() => setAmount(String(floorTo(balance, fromAsset)))} accessibilityRole="button" accessibilityLabel="Use maximum balance" style={styles.max}>
+            <Pressy onPress={() => setAmount(String(floorTo(balance, fromAsset)))} accessibilityRole="button" accessibilityLabel="Max: use your whole balance" style={styles.max} {...hitArea}>
               <Text style={styles.maxText}>Max</Text>
             </Pressy>
           </Row>

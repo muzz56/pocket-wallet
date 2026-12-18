@@ -110,6 +110,7 @@ export function AreaChart({ values, height = 200, color = C.accentHi, label, for
   }, [scale, values, plotW, plotH, padL, padT])
 
   const set = (i: number | null) => {
+    if (i === active) return // pointer moves within the same point: skip a page re-render
     setActive(i)
     onScrub?.(i)
   }
