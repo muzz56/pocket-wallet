@@ -1,7 +1,9 @@
+import * as Haptics from 'expo-haptics'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Keypad } from '@/components/Keypad'
+import { SentBurst } from '@/components/tactile'
 import { Avatar, Btn, Card, Pressy, ScreenHeader, Segmented, Txt } from '@/components/ui'
 import { digitsToCents, formatMoney } from '@/lib/money'
 import type { ApiError } from '@/mock/types'
@@ -21,6 +23,7 @@ export default function CashTransfer() {
   const [requestMoney, { isLoading: requesting }] = useRequestMoneyMutation()
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<{ mode: 'send' | 'request'; name: string; cents: number; note: string } | null>(null)
 
   useEffect(() => {
     dispatch(startTransfer({ mode: params.mode === 'request' ? 'request' : 'send', contactId: params.contact }))
@@ -40,11 +43,27 @@ export default function CashTransfer() {
     try {
       if (t.mode === 'send') await sendMoney({ contactId: contact.id, amount: cents, note: t.note || undefined, channel: 'p2p', counterparty: contact.name }).unwrap()
       else await requestMoney({ contactId: contact.id, amount: cents, note: t.note || undefined }).unwrap()
-      router.back()
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
+      setDone({ mode: t.mode, name: contact.name, cents, note: t.note })
     } catch (e) {
       setError((e as ApiError).message ?? 'Something went wrong')
     }
   }
+
+  if (done)
+    return (
+      <View style={{ flex: 1, backgroundColor: C.app }}>
+        <ScreenHeader title={done.mode === 'send' ? 'Sent' : 'Requested'} />
+        <ScrollView contentContainerStyle={{ paddingHorizontal: S.lg, paddingTop: S.xl, paddingBottom: S.xl, gap: S.xl }}>
+          <SentBurst
+            amount={formatMoney(done.cents)}
+            title={done.mode === 'send' ? `Sent to ${done.name}` : `Request sent to ${done.name}`}
+            sub={done.mode === 'send' ? (done.note ? `“${done.note}”` : 'Play money, delivered instantly.') : 'They pay it automatically in a few seconds.'}
+          />
+          <Btn label="Done" onPress={() => router.back()} />
+        </ScrollView>
+      </View>
+    )
 
   const back = t.step === 'contact' ? undefined : () => dispatch(goToStep(t.step === 'confirm' ? 'amount' : 'contact'))
 

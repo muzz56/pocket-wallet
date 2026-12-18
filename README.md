@@ -67,6 +67,19 @@ Pocket has its own identity, separate from my portfolio site: money green on coo
 - **States:** a first-run screen with three steps and a preview, skeletons shaped like the content while prices load, offline and rate-limit banners, and empty states for the watchlist and alerts.
 - **Accessibility:** visible focus rings, 44px touch targets, screen-reader labels on charts and rows, and reduced motion respected.
 
+### Tactile fintech
+
+The components and motion are meant to feel like cards and money you can almost touch:
+
+- **Cards:** your total value sits on a lit money card. On a desktop with a mouse it tilts a few degrees toward the pointer, with a moving sheen. Tap or click it to flip it over for a quick summary (largest holding, best and worst 24h). In the demo, the crypto and cash cards sit in a stack you swipe through on a phone (the browser's own scroll snapping), with dots to jump between them.
+- **Money:** balances and amounts roll digit by digit to their new value, in tabular figures so nothing shifts sideways. Screen readers get the plain number.
+- **Depth:** cards and panels are layered surfaces with baked-in gradients, a light top rim and soft shadows. There is no live backdrop blur, so phones stay smooth.
+- **Buttons:** chunky, with a lip underneath. Pressing one pushes it down onto its lip (a `translateY` plus a shadow on a pseudo-element that fades out). Quick actions are round, icon-first keys.
+- **Lists:** demo transactions and the café's payments are grouped by day under headers that stick while you scroll. New rows slide in at the top; nothing animates on first load or when you change a filter.
+- **Motion:** springy for cards, quick fades between screens, and one signature moment: when you send cash or pay the café, a check springs in with a ring and a burst of sparks, and the amount rolls up.
+
+All of it animates only `transform` and `opacity`. With reduced motion on, cards don't tilt, flips become a crossfade and the burst is static. The motion is CSS, driven by `data-*` attributes, so React never re-renders per frame. The pieces live in `src/components/tactile.tsx` and the `TACTILE_CSS` block in `src/lib/webTheme.ts`.
+
 The demo section deliberately looks different (see below). Before and after screenshots are in [`docs/design/`](docs/design/):
 
 | Before | After |
@@ -133,7 +146,7 @@ src/
   tracker/      CoinGecko client + RTK Query API, portfolio slice, P/L maths, CSV, notifications, UI
   theme.ts      design tokens: colours (both themes), spacing, radii, type scale
   lib/webTheme  injects the theme's CSS variables and @font-face rules on the web
-  components/   shared UI kit, charts, icons, logo; demo keypad, PIN pad, lock screen, desktop shell
+  components/   shared UI kit, tactile cards and rolling numbers, charts, icons, logo; demo cards, keypad, PIN pad, lock screen, desktop shell
   features/     demo slices (market, security, activity, wallet, ui) and business dashboard
   services/     demo RTK Query API + mock baseQuery
   mock/         demo seeded data, price feed, in-app server

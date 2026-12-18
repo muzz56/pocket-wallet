@@ -2,6 +2,8 @@ import { router } from 'expo-router'
 import { useMemo } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Donut, Sparkline } from '@/components/charts'
+import { CashCard, CryptoCard } from '@/components/demoCards'
+import { CardStack } from '@/components/tactile'
 import { ActionTile, Avatar, Card, CoinIcon, IconBtn, Row, Screen, Txt } from '@/components/ui'
 import { formatPct, formatUsd } from '@/lib/crypto'
 import { makeSelectPortfolio } from '@/features/market/marketSlice'
@@ -9,7 +11,7 @@ import { toggleHideBalance } from '@/features/ui/uiSlice'
 import { useGetHoldingsQuery, useGetWalletQuery } from '@/services/api'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { Delta } from '@/tracker/ui'
-import { C, DEMO_ACCENT, font, R, S, T, tabular } from '@/theme'
+import { C, R, S, T, tabular } from '@/theme'
 
 export default function Home() {
   const dispatch = useAppDispatch()
@@ -34,19 +36,25 @@ export default function Home() {
         <IconBtn icon={hidden ? 'eyeOff' : 'eye'} label={hidden ? 'Show balances' : 'Hide balances'} onPress={() => dispatch(toggleHideBalance())} />
       </Row>
 
-      <View style={styles.hero}>
-        <Text style={styles.heroLabel}>Crypto portfolio</Text>
-        <Text style={[T.hero, { color: '#FFF6E6' }]} accessibilityLabel={hidden ? 'Portfolio value hidden' : `Portfolio value ${formatUsd(p.total)}`}>
-          {mask(formatUsd(p.total))}
-        </Text>
-        <Row gap={6}>
-          <Delta v={p.change} pill>
-            {mask(formatUsd(p.change, { sign: true }))} · {formatPct(p.changePct)}
-          </Delta>
-          <Text style={styles.heroSub}>24h</Text>
-        </Row>
-        <Text style={[styles.heroSub, { marginTop: S.md }]}>Cash {mask(formatUsd((wallet?.balance ?? 0) / 100))} · prices are simulated</Text>
-      </View>
+      <CardStack
+        cards={[
+          {
+            key: 'crypto',
+            name: 'crypto portfolio card',
+            node: (
+              <CryptoCard
+                total={p.total}
+                change={p.change}
+                changePct={p.changePct}
+                cash={(wallet?.balance ?? 0) / 100}
+                rows={p.rows.map((r) => ({ ticker: r.coin.ticker, value: r.value, change: r.change }))}
+                hidden={hidden}
+              />
+            ),
+          },
+          { key: 'cash', name: 'cash card', node: <CashCard balance={wallet?.balance} card={wallet?.card} hidden={hidden} /> },
+        ]}
+      />
 
       <Row style={{ justifyContent: 'space-between' }}>
         <ActionTile icon="buy" label="Buy" onPress={() => router.push('/demo/trade?mode=buy')} />
@@ -109,9 +117,6 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: R.xl, padding: S.xl, backgroundColor: '#1E180D', borderWidth: 1, borderColor: 'rgba(224,164,58,0.35)', gap: 6, overflow: 'hidden' },
-  heroLabel: { ...font('text', 600), color: DEMO_ACCENT.accentText, fontSize: 12 },
-  heroSub: { ...font('text', 400), color: '#C9BDA6', fontSize: 12 },
   coinRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 10, paddingHorizontal: S.sm, borderRadius: R.md },
   coinName: { ...T.h3 },
   coinValue: { ...T.bodyStrong },

@@ -34,7 +34,8 @@ export function statusTone(t: CryptoTx) {
   return t.status === 'confirmed' ? C.up : t.status === 'failed' ? C.down : C.warn
 }
 
-export function TxRow({ tx }: { tx: CryptoTx }) {
+/** `time`: show the time of day instead of the date (the list has day headers). */
+export function TxRow({ tx, time = false }: { tx: CryptoTx; time?: boolean }) {
   const pending = tx.status === 'pending'
   const when = new Date(tx.createdAt)
   const sub =
@@ -42,7 +43,7 @@ export function TxRow({ tx }: { tx: CryptoTx }) {
       ? `Pending · ${tx.confirmations}/${tx.required} confirmations`
       : tx.status === 'failed'
         ? 'Failed · funds returned'
-        : `${when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${tx.label ?? (tx.address ? shortAddress(tx.address) : formatUsd(tx.usdValue))}`
+        : `${time ? when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${tx.label ?? (tx.address ? shortAddress(tx.address) : formatUsd(tx.usdValue))}`
   return (
     <Pressable
       onPress={() => !tx.id.startsWith('tmp') && router.push(`/demo/tx/${tx.id}`)}

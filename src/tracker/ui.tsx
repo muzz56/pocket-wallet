@@ -3,6 +3,7 @@ import { createElement, useEffect, useMemo, useState, type ReactNode } from 'rea
 import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { Icon } from '@/components/Icon'
 import { PocketMark } from '@/components/PocketMark'
+import { useScreenFade } from '@/components/tactile'
 import { hitArea, ScreenHeader } from '@/components/ui'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppSelector, useIsWideWeb, useNow } from '@/store/hooks'
@@ -65,13 +66,14 @@ export function useDisplay() {
 
 export function Page({ children, maxWidth = 760 }: { children: ReactNode; maxWidth?: number }) {
   const insets = useSafeAreaInsets()
+  const fade = useScreenFade()
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: C.app }}
       contentContainerStyle={{ padding: S.lg, paddingTop: S.lg + insets.top, paddingBottom: S.xxl + 8 }}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: S.lg }}>
+      <View {...fade} style={{ width: '100%', maxWidth, alignSelf: 'center', gap: S.lg }}>
         {children}
       </View>
     </ScrollView>

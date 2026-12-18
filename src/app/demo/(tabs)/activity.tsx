@@ -1,4 +1,6 @@
+import { Fragment } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { DayHeader, EnterRow, groupByDay, useNewIds } from '@/components/tactile'
 import { TxRow } from '@/components/TxRow'
 import { Btn, Card, Chip, Empty, Row } from '@/components/ui'
 import { COINS } from '@/mock/market'
@@ -18,6 +20,11 @@ export default function Activity() {
   const { data, isLoading } = useGetCryptoTxsQuery()
   const rows = selectFilteredTxs(data, filters)
   const pending = (data ?? []).filter((t) => t.status === 'pending').length
+  // New transactions slide in; changing a filter just shows the list.
+  const fresh = useNewIds(
+    rows.map((t) => t.id),
+    `${filters.type}|${filters.status}|${filters.asset}`,
+  )
   const filtered = filters.type !== 'all' || filters.status !== 'all' || filters.asset !== 'all'
 
   return (
@@ -43,8 +50,15 @@ export default function Activity() {
         <Text style={[T.tiny, { paddingHorizontal: S.xs, paddingVertical: S.xs }]} aria-live="polite">
           {isLoading ? 'Loading…' : `${rows.length} transaction${rows.length === 1 ? '' : 's'}`}
         </Text>
-        {rows.map((t) => (
-          <TxRow key={t.id} tx={t} />
+        {groupByDay(rows, (t) => t.createdAt).map((g) => (
+          <Fragment key={g.key}>
+            <DayHeader label={g.label} />
+            {g.items.map((t) => (
+              <EnterRow key={t.id} isNew={fresh.has(t.id)}>
+                <TxRow tx={t} time />
+              </EnterRow>
+            ))}
+          </Fragment>
         ))}
         {!isLoading && rows.length === 0 && (
           <View style={{ gap: S.sm, padding: S.xs }}>

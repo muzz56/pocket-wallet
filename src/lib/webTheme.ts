@@ -34,6 +34,55 @@ const FACES: [family: string, weight: number, key: keyof typeof FONT_MODULES][] 
  */
 const SYSTEM_ALIASES = ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial']
 
+/**
+ * Pocket's tactile layer: lit surfaces, chunky buttons with a lip, rolling digits,
+ * cards that tilt and flip, rows that slide in. Only transform and opacity animate;
+ * the reduced-motion rule in the globals turns every duration to ~0.
+ * Components opt in with dataSet attributes (see components/tactile.tsx and ui.tsx).
+ */
+const SPRING = 'cubic-bezier(.3,1.35,.5,1)'
+const SETTLE = 'cubic-bezier(.2,.8,.2,1)'
+const TACTILE_CSS = `
+[data-depth="raised"]{background-image:linear-gradient(180deg,var(--c-raisedHi),var(--c-raisedLo));box-shadow:inset 0 1px 0 var(--c-rim),0 1px 2px var(--c-drop),0 12px 24px -16px var(--c-drop)}
+[data-depth="well"]{box-shadow:inset 0 1px 2px var(--c-drop)}
+[data-press]{transition:transform 110ms ${SETTLE};box-shadow:0 1px 0 var(--lip)}
+[data-press]::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 3px 0 var(--lip),0 10px 18px -10px var(--c-drop);transition:opacity 110ms ${SETTLE}}
+[data-press]:active{transform:translateY(2px)}
+[data-press]:active::before{opacity:0}
+[data-press="primary"]{--lip:var(--c-accentLip)}
+[data-press="demo"]{--lip:#94650F}
+[data-press="neutral"]{--lip:var(--c-neutralLip)}
+[data-press="danger"]{--lip:var(--c-dangerLip)}
+[data-press="round"]{--lip:var(--c-neutralLip)}
+[data-press="round"]::before{box-shadow:0 3px 0 var(--lip),0 12px 20px -12px var(--c-drop)}
+[data-roll]{transition:transform 720ms ${SETTLE};user-select:none}
+[data-roll="1"]{transition-delay:25ms}[data-roll="2"]{transition-delay:50ms}[data-roll="3"]{transition-delay:75ms}[data-roll="4"]{transition-delay:100ms}[data-roll="5"]{transition-delay:125ms}[data-roll="6"]{transition-delay:150ms}[data-roll="7"]{transition-delay:175ms}[data-roll="8"]{transition-delay:200ms}
+[data-tilt]{perspective:1100px}
+[data-tilt-body]{transition:transform 700ms ${SPRING}}
+[data-flip]{transition:transform 680ms ${SPRING};transform-style:preserve-3d}
+[data-face]{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+[data-face-fade]{transition:opacity 160ms ease-out}
+[data-sheen]{transition:transform 700ms ${SPRING}}
+[data-card="money"]{background-image:radial-gradient(130% 100% at 0% 0%,rgba(110,231,183,.26),rgba(110,231,183,0) 55%),linear-gradient(140deg,#145239 0%,#0C3125 52%,#081C15 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.25),0 22px 40px -22px rgba(0,0,0,.7)}
+[data-card="bronze"]{background-image:radial-gradient(130% 100% at 0% 0%,rgba(245,205,130,.30),rgba(245,205,130,0) 55%),linear-gradient(140deg,#4A3412 0%,#2C1F0B 55%,#1A1307 100%);box-shadow:inset 0 1px 0 rgba(255,240,210,.16),inset 0 -1px 0 rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.3),0 22px 40px -22px rgba(0,0,0,.75)}
+[data-card="graphite"]{background-image:radial-gradient(130% 100% at 100% 0%,rgba(240,188,94,.20),rgba(240,188,94,0) 50%),linear-gradient(140deg,#2A2C2B 0%,#1A1C1B 55%,#101211 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.3),0 22px 40px -22px rgba(0,0,0,.75)}
+[data-sheen-layer]{background-image:radial-gradient(60% 60% at 50% 50%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+[data-enter]{animation:pocket-enter 460ms ${SPRING} both}
+@keyframes pocket-enter{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+[data-fadein]{animation:pocket-fade 200ms ease-out both}
+@keyframes pocket-fade{from{opacity:0}to{opacity:1}}
+[data-knob]{transition:transform 220ms ${SPRING}}
+[data-burst-core]{animation:pocket-pop 620ms ${SPRING} both}
+@keyframes pocket-pop{0%{opacity:0;transform:scale(.4)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+[data-burst-ring]{animation:pocket-ring 900ms ${SETTLE} both}
+[data-burst-ring="2"]{animation-delay:140ms}
+@keyframes pocket-ring{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.9)}}
+[data-burst-dot]{animation:pocket-dot 760ms ${SETTLE} 80ms both}
+@keyframes pocket-dot{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-64px) scale(1)}}
+[data-burst-dot="0"]{--a:0deg}[data-burst-dot="1"]{--a:60deg}[data-burst-dot="2"]{--a:120deg}[data-burst-dot="3"]{--a:180deg}[data-burst-dot="4"]{--a:240deg}[data-burst-dot="5"]{--a:300deg}
+[data-sticky]{position:sticky;top:0;z-index:2}
+`
+
 let installed = false
 
 export function installWebTheme() {
@@ -57,6 +106,7 @@ html,body{background:var(--c-bg);color:var(--c-text)}
 input:focus-visible,textarea:focus-visible{outline:none}
 [data-hit]::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;min-height:100%;transform:translateY(-50%)}
 *{scrollbar-width:thin;scrollbar-color:var(--c-surface3) transparent}
+${TACTILE_CSS}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 `
   const el = document.createElement('style')

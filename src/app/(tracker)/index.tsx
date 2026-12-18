@@ -5,7 +5,9 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import { shallowEqual } from 'react-redux'
 import { AreaChart, Donut, Sparkline } from '@/components/charts'
 import { Icon, svgHidden } from '@/components/Icon'
-import { Btn, Card, IconBtn, Row, Segmented } from '@/components/ui'
+import { PocketMark } from '@/components/PocketMark'
+import { CARD_RATIO, Rolling, TactileCard } from '@/components/tactile'
+import { Btn, Card, darkScope, IconBtn, Row, Segmented } from '@/components/ui'
 import { useAppDispatch, useAppSelector, useIsWideWeb } from '@/store/hooks'
 import { performance, sparkSeries, summarise, type Holding } from '@/tracker/calc'
 import { cgApi } from '@/tracker/cgApi'
@@ -55,7 +57,7 @@ export default function Portfolio() {
       <NetBanner at={markets.at} stale={markets.stale} />
       <View style={{ flexDirection: twoCol ? 'row' : 'column', gap: S.lg, alignItems: 'flex-start' }}>
         <View style={{ flex: twoCol ? 1.35 : undefined, width: twoCol ? undefined : '100%', gap: S.lg, minWidth: 0 }}>
-          <Summary sum={sum} at={markets.at} loading={markets.isLoading || (sum.missing > 0 && sum.value === 0)} />
+          <Summary sum={sum} lots={lots.length} at={markets.at} loading={markets.isLoading || (sum.missing > 0 && sum.value === 0)} />
           <PerformanceCard lots={lots} markets={markets.map} />
           <Allocation holdings={sum.holdings} total={sum.value} />
         </View>
@@ -70,15 +72,23 @@ export default function Portfolio() {
 
 /* -------------------------------------------------------------------- summary */
 
-function Summary({ sum, at, loading }: { sum: ReturnType<typeof summarise>; at: number | null; loading: boolean }) {
+function Summary({ sum, lots, at, loading }: { sum: ReturnType<typeof summarise>; lots: number; at: number | null; loading: boolean }) {
   const d = useDisplay()
+  // Sized from the window, so the first paint already has the final layout (no shift).
+  const pageW = usePageWidth(1180)
+  const colW = pageW >= 900 ? ((pageW - S.lg) * 1.35) / 2.35 : pageW
+  const side = colW >= 620
+  const cardW = Math.min(side ? 360 : 440, colW)
+  const value = d.fmt(sum.value)
+  const valueSize = Math.max(26, Math.min(40, Math.floor((cardW - S.xl * 2) / (value.length * 0.62))))
+  const layout = [styles.hero, side ? styles.heroSide : null]
+  const card = { width: cardW, alignSelf: side ? undefined : ('center' as const) }
+
   if (loading)
     return (
-      <View style={styles.hero} role="status" accessibilityLabel="Loading prices" aria-busy>
-        <Skeleton w={84} h={12} />
-        <Skeleton w={240} h={42} r={R.sm} style={{ marginTop: 6 }} />
-        <Skeleton w={150} h={22} r={R.pill} style={{ marginTop: 4 }} />
-        <View style={styles.statRow}>
+      <View style={layout} role="status" accessibilityLabel="Loading prices" aria-busy>
+        <View style={[card, { aspectRatio: CARD_RATIO, borderRadius: R.xxl, backgroundColor: C.surface2 }]} />
+        <View style={[styles.stats, side && styles.statsSide]}>
           <View style={{ flex: 1, gap: 8 }}>
             <Skeleton w={80} h={11} />
             <Skeleton w={110} h={18} />
@@ -90,19 +100,62 @@ function Summary({ sum, at, loading }: { sum: ReturnType<typeof summarise>; at: 
         </View>
       </View>
     )
-  return (
-    <View style={styles.hero}>
-      <Text style={T.label}>Total value</Text>
-      <Text style={styles.heroValue} aria-live="polite" accessibilityLabel={`Total value ${d.fmt(sum.value)}`} numberOfLines={1} adjustsFontSizeToFit>
-        {d.fmt(sum.value)}
-      </Text>
-      <Row style={{ flexWrap: 'wrap' }} gap={S.sm}>
-        <Delta v={sum.change24h} pill size={14}>
-          {d.fmt(sum.change24h, { sign: true })} · {pct(sum.change24hPct)}
-        </Delta>
-        <Text style={T.small}>last 24 hours</Text>
+
+  const ranked = sum.holdings.filter((h) => h.value !== null)
+  const largest = [...ranked].sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0]
+  const moving = sum.holdings.filter((h) => h.change24hPct !== null).sort((a, b) => (b.change24hPct ?? 0) - (a.change24hPct ?? 0))
+  const best = moving[0]
+  const worst = moving.length > 1 ? moving[moving.length - 1] : undefined
+  const coins = `${sum.holdings.length} coin${sum.holdings.length === 1 ? '' : 's'} · ${lots} lot${lots === 1 ? '' : 's'}`
+
+  const front = (
+    <>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={styles.cardLabel}>Total value</Text>
+        <PocketMark size={24} fill="#6EE7B7" ink="#0C3125" />
       </Row>
-      <View style={styles.statRow}>
+      <View style={{ gap: S.sm }}>
+        <Rolling value={value} style={[styles.cardValue, { fontSize: valueSize, lineHeight: Math.round(valueSize * 1.18) }]} />
+        <Row style={{ flexWrap: 'wrap' }} gap={S.sm}>
+          <Delta v={sum.change24h} pill size={13}>
+            {d.fmt(sum.change24h, { sign: true })} · {pct(sum.change24hPct)}
+          </Delta>
+          <Text style={styles.cardSub}>last 24 hours</Text>
+        </Row>
+      </View>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={styles.cardSub}>{coins}</Text>
+        <Row gap={4}>
+          <Icon name="flip" size={14} color="#B9D9CB" />
+          <Text style={styles.cardSub}>Details</Text>
+        </Row>
+      </Row>
+    </>
+  )
+  const back = (
+    <>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={styles.cardLabel}>At a glance</Text>
+        <PocketMark size={24} fill="#6EE7B7" ink="#0C3125" />
+      </Row>
+      <View style={{ gap: S.sm }}>
+        <Glance label="Largest holding" name={largest?.coin.name} value={largest && sum.value ? `${(((largest.value ?? 0) / sum.value) * 100).toFixed(0)}% of value` : undefined} />
+        <Glance label="Best 24h" name={best?.coin.name} delta={best?.change24hPct} />
+        <Glance label="Worst 24h" name={worst?.coin.name} delta={worst?.change24hPct} />
+      </View>
+      <Row style={{ justifyContent: 'flex-end' }} gap={4}>
+        <Icon name="flip" size={14} color="#B9D9CB" />
+        <Text style={styles.cardSub}>Flip back</Text>
+      </Row>
+    </>
+  )
+
+  return (
+    <View style={layout}>
+      <View style={card} {...darkScope}>
+        <TactileCard skin="money" front={front} back={back} />
+      </View>
+      <View style={[styles.stats, side && styles.statsSide]}>
         <Stat label="Profit / loss">
           <Row gap={S.sm} style={{ flexWrap: 'wrap' }}>
             <Text style={styles.statValue}>{d.fmt(sum.pnl, { sign: true })}</Text>
@@ -113,13 +166,32 @@ function Summary({ sum, at, loading }: { sum: ReturnType<typeof summarise>; at: 
           <Text style={styles.statValue}>{d.fmt(sum.cost)}</Text>
           <Text style={T.tiny}>including fees</Text>
         </Stat>
+        <View style={{ gap: 4, flexBasis: '100%' }}>
+          <UpdatedAt at={at} />
+          {!d.fxLive && d.cur !== 'usd' ? <Text style={T.tiny}>Approximate exchange rate</Text> : null}
+          {sum.missing > 0 ? <Text style={[T.tiny, { color: C.warn }]}>{sum.missing} price{sum.missing === 1 ? '' : 's'} still loading</Text> : null}
+        </View>
       </View>
-      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', marginTop: S.md }}>
-        <UpdatedAt at={at} />
-        {!d.fxLive && d.cur !== 'usd' ? <Text style={T.tiny}>Approximate exchange rate</Text> : null}
-        {sum.missing > 0 ? <Text style={[T.tiny, { color: C.warn }]}>{sum.missing} price{sum.missing === 1 ? '' : 's'} still loading</Text> : null}
-      </Row>
     </View>
+  )
+}
+
+function Glance({ label, name, value, delta }: { label: string; name?: string; value?: string; delta?: number | null }) {
+  return (
+    <Row style={{ justifyContent: 'space-between' }} gap={S.sm}>
+      <Text style={styles.cardSub}>{label}</Text>
+      <Row gap={6} style={{ flexShrink: 1 }}>
+        <Text style={styles.glanceName} numberOfLines={1}>
+          {name ?? '—'}
+        </Text>
+        {value ? <Text style={styles.cardSub}>{value}</Text> : null}
+        {delta !== undefined && delta !== null ? (
+          <Delta v={delta} size={12}>
+            {pct(delta)}
+          </Delta>
+        ) : null}
+      </Row>
+    </Row>
   )
 }
 
@@ -446,9 +518,14 @@ function PreviewCard() {
 
 const styles = StyleSheet.create({
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: S.sm, minHeight: 28 },
-  hero: { paddingVertical: S.sm, gap: S.sm },
-  heroValue: { ...T.display, fontSize: 48, lineHeight: 56, letterSpacing: -1.6 },
-  statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.lg, marginTop: S.md, paddingTop: S.lg, borderTopWidth: 1, borderTopColor: C.line },
+  hero: { paddingVertical: S.xs, gap: S.lg },
+  heroSide: { flexDirection: 'row', alignItems: 'center', gap: S.xl },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: S.lg },
+  statsSide: { flex: 1, flexDirection: 'column', flexWrap: 'nowrap' },
+  cardLabel: { ...font('text', 600), color: '#A7F3D0', fontSize: 13, letterSpacing: 0.2 },
+  cardValue: { ...font('display', 700), color: '#F2FBF6', letterSpacing: -1.2, ...tabular },
+  cardSub: { ...font('text', 500), color: '#B9D9CB', fontSize: 12 },
+  glanceName: { ...font('text', 600), color: '#F2FBF6', fontSize: 14, flexShrink: 1 },
   statValue: { ...font('display', 700), color: C.text, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, ...tabular },
   chartEmpty: { height: 200, gap: S.md },
   hiddenChart: { height: 120, alignItems: 'center', justifyContent: 'center', gap: S.sm, borderWidth: 1, borderStyle: 'dashed', borderColor: C.lineStrong, borderRadius: R.md },

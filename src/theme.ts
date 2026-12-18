@@ -49,6 +49,15 @@ const dark = {
   shadow: 'rgba(0,0,0,0.45)',
   grid: 'rgba(220,255,238,0.07)',
   focus: '#6EE7B7',
+  /** Depth: raised surfaces are lit from above (pre-baked gradient + top rim), with a soft drop. */
+  raisedHi: '#162019',
+  raisedLo: '#0F1613',
+  rim: 'rgba(220,255,238,0.07)',
+  drop: 'rgba(0,0,0,0.5)',
+  /** The darker "lip" under chunky buttons, which disappears as they're pressed down. */
+  accentLip: '#08724F',
+  neutralLip: 'rgba(0,0,0,0.55)',
+  dangerLip: '#8A1C21',
 }
 
 export type Tokens = Record<keyof typeof dark, string>
@@ -88,6 +97,13 @@ const light: Tokens = {
   shadow: 'rgba(12,40,28,0.14)',
   grid: 'rgba(12,40,28,0.08)',
   focus: '#0A8560',
+  raisedHi: '#FFFFFF',
+  raisedLo: '#F5F9F7',
+  rim: 'rgba(255,255,255,0.95)',
+  drop: 'rgba(12,40,28,0.12)',
+  accentLip: '#05553D',
+  neutralLip: 'rgba(12,40,28,0.16)',
+  dangerLip: '#7E1A16',
 }
 
 export const PALETTES = { dark: dark as Tokens, light }
@@ -112,9 +128,13 @@ export function themeCss() {
 
 /** 4/8 spacing scale. */
 export const S = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const
-export const R = { xs: 6, sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const
-/** Motion: short and ease-out, for state changes only. */
-export const MOTION = { fast: 140, base: 200, slow: 260 } as const
+export const R = { xs: 6, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, pill: 999 } as const
+/**
+ * Motion: confident springs for cards (tilt, flip, the stack), quick fades for everything
+ * else. Only transform and opacity animate; prefers-reduced-motion turns it all off.
+ * The CSS for the web lives in lib/webTheme.ts.
+ */
+export const MOTION = { fast: 140, base: 200, slow: 260, spring: 'cubic-bezier(.3,1.35,.5,1)', settle: 'cubic-bezier(.2,.8,.2,1)' } as const
 
 /* -------------------------------------------------------------- typography */
 

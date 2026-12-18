@@ -17,12 +17,14 @@ import {
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg'
 import { COIN } from '@/mock/market'
 import type { AssetSymbol } from '@/mock/types'
-import { C, font, R, S, T, tabular } from '@/theme'
+import { C, DEMO_ACCENT, font, R, S, T, tabular } from '@/theme'
 import { useAccent } from './accent'
+import { ds, useScreenFade } from './tactile'
 import { Icon, svgHidden, type IconName } from './Icon'
 import { PocketMark } from './PocketMark'
 
 type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean }
+const isWeb = Platform.OS === 'web'
 
 /* ------------------------------------------------------------------ text */
 
@@ -65,8 +67,11 @@ export function Btn({
   }
   const p = palette[variant]
   const off = disabled || busy
+  // The lip under the button (web): accent, neutral or danger; ghost buttons sit flat.
+  const lip = off || variant === 'ghost' ? null : variant === 'secondary' ? 'neutral' : variant === 'danger' ? 'danger' : a === DEMO_ACCENT ? 'demo' : 'primary'
   return (
     <Pressable
+      {...(lip ? ds({ press: lip }) : {})}
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
@@ -80,7 +85,7 @@ export function Btn({
         {
           backgroundColor: off ? C.surface2 : hovered || pressed ? p.hover : p.bg,
           borderColor: off ? C.line : (p.border ?? 'transparent'),
-          transform: [{ scale: pressed && !off ? 0.98 : 1 }],
+          ...(isWeb ? null : { transform: [{ scale: pressed && !off ? 0.98 : 1 }] }),
         },
         style,
       ]}
@@ -111,7 +116,7 @@ export function ActionTile({ icon, label, onPress, busy }: { icon: IconName; lab
     <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={label} style={styles.tile}>
       {({ pressed, hovered }: PressState) => (
         <>
-          <View style={[styles.tileIcon, (pressed || hovered) && { backgroundColor: C.surface2, borderColor: C.lineStrong }]}>
+          <View {...ds({ press: 'round', depth: 'raised' })} style={[styles.tileIcon, (pressed || hovered) && { borderColor: C.lineStrong }, !isWeb && pressed && { transform: [{ translateY: 2 }] }]}>
             {busy ? <ActivityIndicator color={a.accentText} /> : <Icon name={icon} size={20} color={a.accentText} />}
           </View>
           <Text style={styles.tileLabel}>{label}</Text>
@@ -125,7 +130,7 @@ export function ActionTile({ icon, label, onPress, busy }: { icon: IconName; lab
 
 export function Card({ children, style, title, action }: { children: ReactNode; style?: StyleProp<ViewStyle>; title?: string; action?: ReactNode }) {
   return (
-    <View style={[styles.card, style]}>
+    <View {...ds({ depth: 'raised' })} style={[styles.card, style]}>
       {(title || action) && (
         <View style={styles.cardHead}>
           {title ? (
@@ -149,7 +154,8 @@ export function Row({ children, style, gap = S.sm }: { children: ReactNode; styl
 
 /** Scrollable screen body with safe-area padding. */
 export function Screen({ children, scroll = true, padded = true, style }: { children: ReactNode; scroll?: boolean; padded?: boolean; style?: StyleProp<ViewStyle> }) {
-  const content = <View style={[padded && { paddingHorizontal: S.lg }, { paddingBottom: S.xxl, gap: S.lg }, style]}>{children}</View>
+  const fade = useScreenFade()
+  const content = <View {...fade} style={[padded && { paddingHorizontal: S.lg }, { paddingBottom: S.xxl, gap: S.lg }, style]}>{children}</View>
   if (!scroll) return <View style={{ flex: 1, backgroundColor: C.app }}>{content}</View>
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.app }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -248,7 +254,7 @@ export function Toggle({ value, onChange, label, hint }: { value: boolean; onCha
         {hint ? <Text style={[T.small, { marginTop: 2 }]}>{hint}</Text> : null}
       </View>
       <View style={[styles.track, value && { backgroundColor: a.accent }]}>
-        <View style={[styles.knob, value && { transform: [{ translateX: 18 }] }]} />
+        <View {...ds({ knob: '' })} style={[styles.knob, { transform: [{ translateX: value ? 18 : 0 }] }]} />
       </View>
     </Pressable>
   )
@@ -410,15 +416,15 @@ export function Pressy(props: PressableProps & { style?: StyleProp<ViewStyle> })
 export const textStyles = StyleSheet.create({ up: { color: C.up } as TextStyle, down: { color: C.down } as TextStyle })
 
 const styles = StyleSheet.create({
-  btn: { minHeight: 48, borderRadius: R.md, paddingHorizontal: S.lg + 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.sm, borderWidth: 1 },
-  btnSmall: { minHeight: 36, borderRadius: R.sm + 2, paddingHorizontal: S.md },
-  btnText: { ...font('text', 600), fontSize: 15, letterSpacing: 0.1 },
+  btn: { minHeight: 52, borderRadius: R.lg - 2, paddingHorizontal: S.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.sm, borderWidth: 1 },
+  btnSmall: { minHeight: 38, borderRadius: R.md, paddingHorizontal: S.md + 2 },
+  btnText: { ...font('text', 700), fontSize: 15, letterSpacing: 0.1 },
   btnTextSmall: { fontSize: 13 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  tile: { alignItems: 'center', gap: 6, flex: 1, minWidth: 56 },
-  tileIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { ...font('text', 500), color: C.textDim, fontSize: 12 },
-  card: { backgroundColor: C.surface, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, padding: S.lg },
+  tile: { alignItems: 'center', gap: S.sm, flex: 1, minWidth: 60 },
+  tileIcon: { width: 58, height: 58, borderRadius: 29, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { ...font('text', 600), color: C.textDim, fontSize: 12 },
+  card: { backgroundColor: C.surface, borderRadius: R.xl, borderWidth: 1, borderColor: C.line, padding: S.lg },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: S.md, gap: S.sm, flexWrap: 'wrap' },
   header: { flexDirection: 'row', alignItems: 'center', gap: S.xs, paddingHorizontal: S.xs, paddingBottom: S.sm, backgroundColor: C.app },
   chip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minWidth: 44, gap: 6, borderWidth: 1, borderColor: C.lineStrong, borderRadius: R.pill, minHeight: 36, paddingHorizontal: 14 },

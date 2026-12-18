@@ -1,8 +1,9 @@
+import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FakeQr } from '@/components/FakeQr'
-import { Icon } from '@/components/Icon'
+import { SentBurst } from '@/components/tactile'
 import { Btn, Card, Chip, Row, ScreenHeader, Txt } from '@/components/ui'
 import { formatMoney } from '@/lib/money'
 import { MERCHANT_ID, MERCHANT_NAME } from '@/mock/seed'
@@ -40,6 +41,7 @@ export default function PayMerchant() {
     setError(null)
     try {
       await sendMoney({ contactId: MERCHANT_ID, amount: total, note: summary, channel: 'qr', counterparty: MERCHANT_NAME }).unwrap()
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined)
       setStage('paid')
     } catch (e) {
       setError((e as ApiError).message ?? 'Payment failed')
@@ -106,14 +108,11 @@ export default function PayMerchant() {
 
         {stage === 'paid' && (
           <View style={{ alignItems: 'center', gap: S.md, paddingTop: S.xl }}>
-            <View style={styles.done}>
-              <Icon name="check" size={34} color={C.up} />
-            </View>
-            <Text style={[T.hero, tabular]}>{formatMoney(total)}</Text>
-            <Text style={[T.body, { textAlign: 'center' }]}>Paid to {MERCHANT_NAME}</Text>
-            <Text style={[T.small, { textAlign: 'center' }]}>
-              {wide ? 'Look right: it just landed in the café’s live feed, tagged “Wallet”.' : 'Open the Business tab to see it land in the café’s live feed.'}
-            </Text>
+            <SentBurst
+              amount={formatMoney(total)}
+              title={`Paid to ${MERCHANT_NAME}`}
+              sub={wide ? 'Look right: it just landed in the café’s live feed, tagged “Wallet”.' : 'Open the Business tab to see it land in the café’s live feed.'}
+            />
             <Btn label="Done" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />
             {!wide && <Btn label="Open Business" variant="ghost" onPress={() => router.replace('/demo/business')} style={{ alignSelf: 'stretch' }} />}
           </View>
@@ -127,5 +126,4 @@ const styles = StyleSheet.create({
   counter: { backgroundColor: '#fff', borderRadius: R.xl, padding: S.xl, alignItems: 'center' },
   item: { paddingVertical: 8, gap: S.sm },
   error: { backgroundColor: C.downSoft, borderRadius: R.md, padding: S.md },
-  done: { width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: C.up, backgroundColor: C.upSoft, alignItems: 'center', justifyContent: 'center' },
 })

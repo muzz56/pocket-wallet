@@ -1,13 +1,14 @@
 import { router } from 'expo-router'
-import { useRef, useState } from 'react'
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Icon } from '@/components/Icon'
-import { ActionTile, Avatar, Card, DemoBadge, Empty, Pill, Row } from '@/components/ui'
-import { formatMoney, formatSigned } from '@/lib/money'
+import { Fragment } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { CashCard } from '@/components/demoCards'
+import { DayHeader, EnterRow, groupByDay, useNewIds } from '@/components/tactile'
+import { ActionTile, Avatar, Card, Empty, Pill, Row } from '@/components/ui'
+import { formatSigned } from '@/lib/money'
 import type { Txn } from '@/mock/types'
 import { useGetTransactionsQuery, useGetWalletQuery, useTopUpMutation } from '@/services/api'
-import { useAppSelector, useReducedMotion } from '@/store/hooks'
-import { C, NATIVE_DRIVER, R, S, T, font, mono, tabular } from '@/theme'
+import { useAppSelector } from '@/store/hooks'
+import { C, S, T, tabular } from '@/theme'
 
 export default function Cash() {
   const { data: wallet } = useGetWalletQuery()
@@ -20,7 +21,9 @@ export default function Cash() {
       <Text style={T.h1} accessibilityRole="header">
         Cash
       </Text>
-      <FlipCard balance={wallet ? (hide ? '••••' : formatMoney(wallet.balance)) : '—'} card={wallet?.card} />
+      <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center' }}>
+        <CashCard balance={wallet?.balance} card={wallet?.card} hidden={hide} />
+      </View>
       <Row style={{ justifyContent: 'space-between' }}>
         <ActionTile icon="send" label="Send" onPress={() => router.push('/demo/cash-transfer?mode=send')} />
         <ActionTile icon="request" label="Request" onPress={() => router.push('/demo/cash-transfer?mode=request')} />
@@ -28,9 +31,28 @@ export default function Cash() {
         <ActionTile icon="plus" label="Add $100" busy={topping} onPress={() => topUp({ amount: 10_000 })} />
       </Row>
       <Card title="Recent">
-        {isLoading ? null : !txns?.length ? <Empty text="No cash activity yet." /> : txns.slice(0, 25).map((t) => <CashRow key={t.id} t={t} />)}
+        {isLoading ? null : !txns?.length ? <Empty text="No cash activity yet." /> : <Recent txns={txns.slice(0, 25)} />}
       </Card>
     </ScrollView>
+  )
+}
+
+/** Grouped by day under sticky headers; a new payment slides in at the top. */
+function Recent({ txns }: { txns: Txn[] }) {
+  const fresh = useNewIds(txns.map((t) => t.id))
+  return (
+    <>
+      {groupByDay(txns, (t) => t.createdAt).map((g) => (
+        <Fragment key={g.key}>
+          <DayHeader label={g.label} />
+          {g.items.map((t) => (
+            <EnterRow key={t.id} isNew={fresh.has(t.id)}>
+              <CashRow t={t} />
+            </EnterRow>
+          ))}
+        </Fragment>
+      ))}
+    </>
   )
 }
 
@@ -44,7 +66,7 @@ function CashRow({ t }: { t: Txn }) {
           {t.counterparty}
         </Text>
         <Text style={T.small} numberOfLines={1}>
-          {t.note ?? t.category} · {new Date(t.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+          {t.note ?? t.category} · {new Date(t.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 3 }}>
@@ -57,71 +79,7 @@ function CashRow({ t }: { t: Txn }) {
   )
 }
 
-/** Balance on the front, the demo card on the back. Squash-and-swap flip (crossfade with reduced motion). */
-function FlipCard({ balance, card }: { balance: string; card?: { last4: string; number: string; expiry: string; holder: string } }) {
-  const [back, setBack] = useState(false)
-  const anim = useRef(new Animated.Value(1)).current
-  const reduced = useReducedMotion()
-
-  function flip() {
-    if (reduced) {
-      Animated.timing(anim, { toValue: 0, duration: 90, useNativeDriver: NATIVE_DRIVER }).start(() => {
-        setBack((b) => !b)
-        Animated.timing(anim, { toValue: 1, duration: 90, useNativeDriver: NATIVE_DRIVER }).start()
-      })
-      return
-    }
-    Animated.timing(anim, { toValue: 0, duration: 140, useNativeDriver: NATIVE_DRIVER }).start(() => {
-      setBack((b) => !b)
-      Animated.timing(anim, { toValue: 1, duration: 160, useNativeDriver: NATIVE_DRIVER }).start()
-    })
-  }
-
-  const transform = reduced ? [] : [{ scaleX: anim }]
-  return (
-    <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={back ? 'Show balance' : 'Show card details'} accessibilityHint="Flips the card">
-      <Animated.View style={[styles.card, { opacity: reduced ? anim : 1, transform }]}>
-        {!back ? (
-          <>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Text style={styles.cardLabel}>Cash balance</Text>
-              <DemoBadge />
-            </Row>
-            <Text style={[styles.balance, tabular]} aria-live="polite">
-              {balance}
-            </Text>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Text style={styles.cardSub}>Spends and receives US dollars</Text>
-              <Row gap={4}>
-                <Icon name="flip" size={14} color="#E8D3A8" />
-                <Text style={styles.cardSub}>Card</Text>
-              </Row>
-            </Row>
-          </>
-        ) : (
-          <>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Text style={styles.cardLabel}>Pocket virtual card</Text>
-              <Icon name="card" size={22} color="#E8D3A8" />
-            </Row>
-            <Text style={[styles.number, { fontFamily: mono }]}>{card?.number ?? '•••• •••• •••• ••••'}</Text>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Text style={styles.cardSub}>{card?.holder}</Text>
-              <Text style={styles.cardSub}>EXP {card?.expiry}</Text>
-            </Row>
-          </>
-        )}
-      </Animated.View>
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
-  card: { height: 176, borderRadius: R.xl, padding: S.xl, backgroundColor: '#2A2010', justifyContent: 'space-between', borderWidth: 1, borderColor: 'rgba(240,188,94,0.45)' },
-  cardLabel: { ...font('text', 600), color: '#F5CD82', fontSize: 13 },
-  balance: { ...font('display', 700), color: '#FFF6E6', fontSize: 36, letterSpacing: -1, ...tabular },
-  number: { color: '#FFF6E6', fontSize: 19, letterSpacing: 1 },
-  cardSub: { ...font('text', 400), color: '#E8D3A8', fontSize: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 9 },
   name: { color: C.text, fontSize: 15, fontWeight: '600' },
   amt: { color: C.text, fontSize: 14, fontWeight: '600' },

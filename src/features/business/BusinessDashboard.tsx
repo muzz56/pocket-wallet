@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AreaChart } from '@/components/charts'
 import { Icon } from '@/components/Icon'
+import { DayHeader, ds, EnterRow, groupByDay, Rolling, useNewIds } from '@/components/tactile'
 import { Avatar, Btn, Card, Chip, Empty, Pill, Row, Segmented, Toggle } from '@/components/ui'
 import { formatCompact, formatMoney, formatSigned } from '@/lib/money'
 import type { FeedEvent, MerchantPayment, Payout } from '@/mock/types'
@@ -17,7 +18,7 @@ import {
   useRefundPaymentMutation,
 } from '@/services/api'
 import { useAppDispatch, useAppSelector, useNow } from '@/store/hooks'
-import { C, DEMO_ACCENT, R, S, T, tabular } from '@/theme'
+import { C, DEMO_ACCENT, font, R, S, T, tabular } from '@/theme'
 
 function timeAgo(iso: string, now: number) {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000))
@@ -69,7 +70,7 @@ export function BusinessDashboard() {
 
       <View style={{ flexDirection: width >= 1100 ? 'row' : 'column', gap: S.lg }}>
         <View style={{ flex: width >= 1100 ? 1 : undefined, minWidth: 0 }}>
-          <Payments wide={width >= 560} />
+          <Payments />
         </View>
         <View style={{ flex: width >= 1100 ? 1 : undefined, minWidth: 0 }}>
           <Payouts wide={width >= 560} />
@@ -81,9 +82,9 @@ export function BusinessDashboard() {
 
 function Kpi({ label, value, hint, cols }: { label: string; value?: string; hint?: string; cols: number }) {
   return (
-    <View style={[styles.kpi, { width: cols === 4 ? '23.5%' : '48.5%' }]}>
+    <View style={[styles.kpi, { width: cols === 4 ? '23.5%' : '48.5%' }]} {...ds({ depth: 'raised' })}>
       <Text style={T.small}>{label}</Text>
-      <Text style={[styles.kpiValue, tabular]}>{value ?? '—'}</Text>
+      {value ? <Rolling value={value} style={styles.kpiValue} /> : <Text style={styles.kpiValue}>—</Text>}
       {hint ? (
         <Text style={T.tiny} numberOfLines={1}>
           {hint}
@@ -163,6 +164,8 @@ const FEED_TONE = { payment: C.up, refund: C.down, payout: C.info } as const
 function LiveFeed({ live }: { live: boolean }) {
   const { data } = useGetFeedQuery()
   const now = useNow(15_000)
+  const events = (data ?? []).slice(0, 20)
+  const fresh = useNewIds(events.map((e) => e.id))
   return (
     <Card
       title="Live activity"
@@ -175,8 +178,10 @@ function LiveFeed({ live }: { live: boolean }) {
     >
       <ScrollView style={{ maxHeight: 340 }} nestedScrollEnabled accessibilityLabel="Live payments, refunds and payouts">
         <View aria-live="polite">
-          {(data ?? []).slice(0, 20).map((e) => (
-            <FeedRow key={e.id} e={e} now={now} />
+          {events.map((e) => (
+            <EnterRow key={e.id} isNew={fresh.has(e.id)}>
+              <FeedRow e={e} now={now} />
+            </EnterRow>
           ))}
         </View>
       </ScrollView>
@@ -239,35 +244,47 @@ function RefundCell({ p }: { p: MerchantPayment }) {
   return <Btn small variant="secondary" icon="refund" label="Refund" accessibilityLabel={`Refund ${formatMoney(p.amount)} to ${p.customer}`} onPress={() => setConfirming(true)} />
 }
 
-function Payments({ wide }: { wide: boolean }) {
+function Payments() {
   const { data } = useGetPaymentsQuery()
   const [limit, setLimit] = useState(8)
   const [walletOnly, setWalletOnly] = useState(false)
   const rows = (data ?? []).filter((p) => !walletOnly || p.walletTxnId)
+  const shown = rows.slice(0, limit)
+  const fresh = useNewIds(
+    shown.map((p) => p.id),
+    walletOnly,
+  )
   return (
     <Card title="Payments" action={<Chip small label="From the wallet only" selected={walletOnly} onPress={() => setWalletOnly((v) => !v)} />}>
       {rows.length === 0 ? (
         <Empty text="No wallet payments yet. Pay the café from the wallet to see one here." />
       ) : (
-        rows.slice(0, limit).map((p) => (
-          <View key={p.id} style={[styles.payRow, p.walletTxnId && styles.walletRow]}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Row gap={6}>
-                <Text style={styles.feedTitle} numberOfLines={1}>
-                  {p.customer}
-                </Text>
-                {p.walletTxnId && <WalletTag />}
-              </Row>
-              <Text style={T.tiny} numberOfLines={1}>
-                {p.method}
-                {wide ? ` · ${new Date(p.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}
-              </Text>
-            </View>
-            <Text style={[styles.feedAmt, tabular, p.status === 'refunded' && { color: C.subtle, textDecorationLine: 'line-through' }]}>{formatMoney(p.amount)}</Text>
-            <View style={{ minWidth: 92, alignItems: 'flex-end' }}>
-              <RefundCell p={p} />
-            </View>
-          </View>
+        groupByDay(shown, (p) => p.createdAt).map((g) => (
+          <Fragment key={g.key}>
+            <DayHeader label={g.label} />
+            {g.items.map((p) => (
+              <EnterRow key={p.id} isNew={fresh.has(p.id)}>
+                <View style={[styles.payRow, p.walletTxnId && styles.walletRow]}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Row gap={6}>
+                      <Text style={styles.feedTitle} numberOfLines={1}>
+                        {p.customer}
+                      </Text>
+                      {p.walletTxnId && <WalletTag />}
+                    </Row>
+                    <Text style={T.tiny} numberOfLines={1}>
+                      {p.method}
+                      {` · ${new Date(p.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`}
+                    </Text>
+                  </View>
+                  <Text style={[styles.feedAmt, tabular, p.status === 'refunded' && { color: C.subtle, textDecorationLine: 'line-through' }]}>{formatMoney(p.amount)}</Text>
+                  <View style={{ minWidth: 92, alignItems: 'flex-end' }}>
+                    <RefundCell p={p} />
+                  </View>
+                </View>
+              </EnterRow>
+            ))}
+          </Fragment>
         ))
       )}
       {rows.length > limit && <Btn small variant="ghost" label={`Show more (${rows.length - limit} older)`} onPress={() => setLimit((l) => l + 10)} style={{ marginTop: S.sm }} />}
@@ -310,8 +327,8 @@ function Payouts({ wide }: { wide: boolean }) {
 
 const styles = StyleSheet.create({
   kpis: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: S.md },
-  kpi: { backgroundColor: C.surface, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, padding: S.lg, gap: 2 },
-  kpiValue: { color: C.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.3, marginTop: 2 },
+  kpi: { backgroundColor: C.surface, borderRadius: R.xl, borderWidth: 1, borderColor: C.line, padding: S.lg, gap: 2 },
+  kpiValue: { ...font('display', 700), color: C.text, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, marginTop: 2, ...tabular },
   th: { paddingBottom: 6, borderBottomWidth: 1, borderColor: C.line },
   thText: { color: C.muted, fontSize: 12, fontWeight: '600' },
   num: { width: 84, textAlign: 'right' },
